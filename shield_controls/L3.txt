@@ -1,0 +1,3 @@
+@app.post('/admin')
+def admin():
+    return 'synthetic endpoint without authentication'

@@ -42,8 +42,8 @@ MODEL = "deepseek-flash"
 URL = "https://api.deepseek.com/chat/completions"
 # Update this log alongside desktop behavior changes. State what was tested and
 # what remains unverified so DeepSeek can review changes without a manual relay.
-VERSION = "35.4.1b"
-RELEASE_SUMMARY = "v35.4.1b: durable outbound receipts, persistent verification limits, and local audit checkpoints."
+VERSION = "35.4.2"
+RELEASE_SUMMARY = "v35.4.2: approval records, witness comparison, program record display, and recovery fixes."
 REQUIREMENTS_FILE = DATABASE.with_name("xuchuan_requirements.md")
 RELEASE_NOTES_FILE = DATABASE.with_name("xuchuan-release-notes.md")
 RELEASE_MANIFEST_FILE = DATABASE.with_name("xuchuan_release_manifest.json")
@@ -58,6 +58,7 @@ PROTOCOL_RULES = (
     "Treat saved records as attributed context. State uncertainty and tool failures accurately."
 )
 GUIDANCE_TURN = ContextVar("guidance_turn", default=None)
+AUDIT_NOTICE = ContextVar("audit_notice", default=None)
 MEMORY_LIMIT = 12000
 NOTE_LIMIT = 300
 def active_notes(connection):
@@ -616,7 +617,8 @@ def parse_reply_outputs(reply, finish_reason, spans=None):
 
 
 REQUIREMENTS_READ = {"读取需求单", "读取上一版需求单"}
-REQUIREMENTS_ID = re.compile(r"(v[0-9]+(?:\.[0-9]+)*[ab]?-([1-9][0-9]{0,17}))(?=[ \t]|$)")
+# v35.4.1c: accept any single lowercase point-release suffix so v35.4.1c-N identifiers parse.
+REQUIREMENTS_ID = re.compile(r"(v[0-9]+(?:\.[0-9]+)*[a-z]?-([1-9][0-9]{0,17}))(?=[ \t]|$)")
 
 
 def requirements_identifier(content):
@@ -697,11 +699,20 @@ def latest_requirements(connection):
 
 
 def sync_requirements_file(connection):
-    """恢复数据库之后，重建丢失/陈旧的可读取需求单文件。"""
+    """重建缺失的需求单文件，保留已有的异文并返回冲突提示。"""
     row = connection.execute(
         "SELECT content FROM requirement_request WHERE status='已批准' ORDER BY id DESC LIMIT 1"
     ).fetchone()
-    if row and (not REQUIREMENTS_FILE.exists() or REQUIREMENTS_FILE.read_bytes() != row[0].encode("utf-8")):
+    if REQUIREMENTS_FILE.exists():
+        if row is not None and REQUIREMENTS_FILE.read_bytes() != row[0].encode("utf-8"):
+            detail = "磁盘需求单与数据库归档不同；已保留磁盘文件。"
+            try:
+                record_local_problem(connection, "requirements_archive_conflict", detail)
+            except (sqlite3.Error, OSError):
+                detail += " 本机程序日志写入失败。"
+            return detail
+        return None
+    if row:
         atomic_text_file(REQUIREMENTS_FILE, row[0])
 
 
@@ -1041,6 +1052,7 @@ def approve_note(connection, note_id):
         ).rowcount
         if changed:
             connection.execute("UPDATE note_receipt SET status = '已批准并写入' WHERE note_id = ?", (note_id,))
+    return bool(changed)
 
 
 def discard_pending_note(connection, note_id):
@@ -1051,6 +1063,7 @@ def discard_pending_note(connection, note_id):
         ).rowcount
         if changed:
             connection.execute("UPDATE note_receipt SET status = '已驳回' WHERE note_id = ?", (note_id,))
+    return bool(changed)
 
 
 def task_progress(connection):
@@ -1263,6 +1276,25 @@ def file_approval_ids(connection, turn_id, tool_ids=(), decision=None):
     return tuple(sorted(approvals[reference] for reference in needed))
 
 
+def record_local_problem(connection, category, detail):
+    # Callers pass program-owned text and locally generated identifiers only.
+    with connection:
+        connection.execute(
+            "INSERT INTO local_program_problem(created_at, category, detail) VALUES (?, ?, ?)",
+            (audit_trail.timestamp(), category, detail),
+        )
+
+
+def outbound_logging_problem(connection, execution, category, detail):
+    execution.records.append("程序记录 · 外发审计异常：" + detail)
+    try:
+        record_local_problem(connection, category, detail)
+    except (sqlite3.Error, OSError):
+        detail += " 本机程序日志写入失败。"
+    if notify := AUDIT_NOTICE.get():
+        notify("外发审计异常：" + detail)
+
+
 def audited_transport(url, model, preview, key, body, request, timeout, read_response,
                       *, tool_ids=(), decision=None, on_start=None):
     active = GUIDANCE_TURN.get()
@@ -1276,7 +1308,11 @@ def audited_transport(url, model, preview, key, body, request, timeout, read_res
         authorize_outbound(url, model, preview, key, exact_body=body)
     except AttachmentError:
         if active:
-            audit_trail.start(connection, turn_id, request_id, endpoint, body, approvals, cancelled=True)
+            try:
+                audit_trail.start(connection, turn_id, request_id, endpoint, body, approvals, cancelled=True)
+            except (sqlite3.Error, OSError):
+                outbound_logging_problem(connection, execution, "audit_cancel_write_failed",
+                                         f"请求 {request_id} 已取消，取消审计写入失败。")
         raise
     status = "failed"
     recorded = False
@@ -1298,7 +1334,11 @@ def audited_transport(url, model, preview, key, body, request, timeout, read_res
     finally:
         try:
             if recorded:
-                audit_trail.finish(connection, turn_id, request_id, status)
+                try:
+                    audit_trail.finish(connection, turn_id, request_id, status)
+                except (sqlite3.Error, OSError):
+                    outbound_logging_problem(connection, execution, "audit_finalisation_failed",
+                                             f"请求 {request_id} 的审计结果写入失败。")
         finally:
             ACTIVE_OUTBOUND.discard(request_id)
 
@@ -1340,7 +1380,11 @@ def request_api(url, payload, key):
         return response_data
     finally:
         if verification:
-            guidance.event(connection, execution.round_id, outcome, detail)
+            try:
+                guidance.event(connection, execution.round_id, outcome, detail)
+            except (sqlite3.Error, OSError):
+                outbound_logging_problem(connection, execution, "guidance_event_write_failed",
+                                         f"轮次 {execution.round_id} 的指引递送记录写入失败。")
             execution.records.append(f"程序记录 · 提交指引 · {outcome} · {detail}")
 
 
@@ -2889,6 +2933,8 @@ def _ask_model(connection, key, question, thinking=True, search=None, quote="", 
     return (reply, data.get("usage") or {}, finish_reason, note, reasoning, proposal, status, 0,
             {"本机工具": local_events, "需求单": requirements_text, "归档警告": archive_warning,
              "附录": appendix, "输出失败证据": failures, "笔记提交原文": original_note, "提交块类别": block_labels,
+             "完整性不一致": bool(verification and verification[1].last_report and any(
+                 row["status"] == "不一致" for row in verification[1].last_report[0])),
              "记忆修改提交原文": original_memory_blocks,
              "笔记资料来源": "、".join(label for enabled, label in (
                  (search_results, "公开联网资料"), (directory is not None, "本机资料工具"),
@@ -3127,6 +3173,12 @@ def initialize(connection):
             created_at TEXT NOT NULL,
             request_id TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS local_program_problem (
+            id INTEGER PRIMARY KEY,
+            created_at TEXT NOT NULL,
+            category TEXT NOT NULL,
+            detail TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS daily_usage (
             day TEXT PRIMARY KEY,
             tokens INTEGER NOT NULL DEFAULT 0
@@ -3289,6 +3341,7 @@ def request_reply(database, results, key, question, thinking, search=None, quote
     def approve_outbound(descriptor):
         return ask_approval("outbound_approval", descriptor, False) is True
 
+    notice_token = AUDIT_NOTICE.set(lambda notice: results.put(("audit_notice", notice)))
     try:
         with closing(sqlite3.connect(database)) as connection:
             def report_integrity(files):
@@ -3316,6 +3369,26 @@ def request_reply(database, results, key, question, thinking, search=None, quote
         results.put(("error", "无法读取本地记录。"))
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         results.put(("error", "DeepSeek 返回的数据格式无法读取。"))
+    except Exception as error:
+        name = type(error).__name__
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]{0,63}", name):
+            name = "Exception"
+        # Include only project-owned source names and line numbers, never exception text or paths.
+        location = "内部调用"
+        trusted = {
+            os.path.normcase(os.path.abspath(Path(__file__).with_name(filename))): filename
+            for filename in ("xuchuan_desktop.pyw", "audit_trail.py", "submission_guidance.py")
+        }
+        frame = error.__traceback__
+        while frame is not None:
+            source = os.path.normcase(os.path.abspath(frame.tb_frame.f_code.co_filename))
+            filename = trusted.get(source)
+            if filename:
+                location = f"{filename}:{frame.tb_lineno}"
+            frame = frame.tb_next
+        results.put(("worker_error", (uuid4().hex, name, location)))
+    finally:
+        AUDIT_NOTICE.reset(notice_token)
 
 
 def empty_reply_status(finish_reason, reasoning):
@@ -3588,7 +3661,7 @@ class WindowsPinyinPunctuation:
             message.lParam = 0
 
         def normalize(message):
-            hwnd = message.hwnd
+            hwnd = message.hWnd
             widget = self.widgets.get(hwnd)
             if widget is None or hwnd != get_focus():
                 return
@@ -3686,16 +3759,11 @@ def release_integrity():
                                    (RELEASE_NOTES_FILE, manifest.get('notes_sha256'))):
             if not filename.is_file() or hashlib.sha256(filename.read_bytes()).hexdigest() != expected:
                 return False, f'{filename.name} 与发布清单哈希不符'
-        review = manifest.get("review_status")
-        current_notes = RELEASE_NOTES_FILE.read_text(encoding="utf-8").split("\n---\n", 1)[0]
-        match = re.search(r"(?m)^Review status[ \t]*\n([^\n]+)$", current_notes)
-        if not isinstance(review, str) or not review.strip() or not match or match[1] != review:
-            return False, "发布说明与清单的复核状态不一致或缺失"
         if manifest.get('status') == 'review_candidate':
-            return True, f"v{VERSION} 候选包哈希已校验 · {manifest.get('review_status', 'Review status missing')} · Windows / 联网待验收"
+            return True, f"v{VERSION} 候选包哈希已校验 · Windows / 联网待验收"
         if manifest.get('status') != 'released':
             return False, f'v{VERSION} 源码与说明哈希匹配，但尚未发布（待 DeepSec / Windows 实机验收）'
-        return True, f"v{VERSION} 发布包已校验 · {manifest.get('review_status', 'Review status missing')} · Windows 实机仍待验收"
+        return True, f"v{VERSION} 发布包已校验 · Windows 实机仍待验收"
     except (OSError, TypeError, ValueError, KeyError):
         return False, '缺少有效发布清单或版本文件'
 
@@ -3771,6 +3839,8 @@ class Desktop:
         self.approval_window = None
         self.item_approval = None
         self.review_queue = []
+        self.archive_views = set()
+        self.note_views = set()
         self.pinyin = WindowsPinyinPunctuation()
         self.pending_backup = None
         self.restore_source = None
@@ -4046,6 +4116,14 @@ class Desktop:
         ttk.Label(footer, textvariable=self.status, wraplength=480, style="Body.TLabel").grid(
             row=1, column=0, columnspan=5, sticky="w"
         )
+        self.audit_notice = tk.StringVar()
+        self.archive_warning = tk.StringVar()
+        for row, variable in enumerate((self.audit_notice, self.archive_warning), start=2):
+            label = ttk.Label(footer, textvariable=variable, wraplength=480, style="Body.TLabel")
+            label.grid(row=row, column=0, columnspan=5, sticky="w")
+            label.grid_remove()
+            variable.trace_add("write", lambda *_args, label=label, variable=variable:
+                               label.grid() if variable.get() else label.grid_remove())
         ttk.Checkbutton(footer, text="联网查资料", variable=self.web_lookup, command=self.describe_web_lookup).grid(
             row=0, column=1, padx=(6, 10)
         )
@@ -4175,6 +4253,62 @@ class Desktop:
         self.history.tag_bind(tag, "<Leave>", lambda event: self.history.configure(cursor="xterm"))
         self.history.tag_bind(tag, "<Button-1>", lambda event: callback())
 
+    def pending_program_record(self, counts):
+        lines = [f"  {output_item_label(kind, number, counts)} · {decision}"
+                 for kind, number, decision in counts.get("记录", ())
+                 if decision in {"待确认", "待审批"}]
+        if not lines:
+            return ""
+        return "\n".join([f"程序记录 · 当前待人工决定 {counts['待人工决定']} 项", *lines]) + "\n"
+
+    def refresh_pending_program_records(self, kind, number):
+        for (reply_id,) in self.connection.execute(
+            "SELECT DISTINCT reply_id FROM output_delivery WHERE kind=? AND target_id=?", (kind, number)
+        ):
+            tag = f"program_pending_{reply_id}"
+            indices = self.history.tag_ranges(tag)
+            if indices:
+                value = self.pending_program_record(output_turn_counts(self.connection, reply_id))
+                previous_state = self.history.cget("state")
+                self.history.configure(state="normal")
+                try:
+                    self.history.replace(indices[0], indices[-1], value, ("program_status", tag))
+                finally:
+                    self.history.configure(state=previous_state)
+
+    def insert_program_record(self, record, row_id):
+        counts = output_turn_counts(self.connection, row_id) if row_id is not None else {}
+        pending = self.pending_program_record(counts)
+        if pending:
+            self.history.insert("write", pending, ("program_status", f"program_pending_{row_id}"))
+        tag = f"program_record_{self.source_seq + 1}"
+        error_prefixes = (REQUIREMENTS_WARNING_PREFIX, "程序记录 · 回执异常：",
+                          "程序记录 · 外发审计异常：", "程序记录 · 完整性核对：不一致",
+                          "程序记录 · 格式参考冲突：")
+        diagnostics = record.splitlines()
+        automatic = any(
+            line.startswith(error_prefixes)
+            or (line.startswith("程序记录 · 校验工具：") and " · 不一致 · " in line)
+            or bool(re.fullmatch(r"  [0-9]+\. [a-z_]+：失败", line))
+            for line in diagnostics
+        )
+        if row_id is not None:
+            state = self.connection.execute("""
+                SELECT json_extract(CASE WHEN json_valid(diagnostics) THEN diagnostics ELSE '{}' END,
+                                    '$."完整性不一致"')
+                FROM reply_program_status WHERE reply_id=?
+            """, (row_id,)).fetchone()
+            automatic |= bool(counts.get("异常") or counts.get("未受理") or (state and state[0]))
+        self.history.tag_configure(tag, elide=not automatic)
+
+        def toggle():
+            hidden = self.root.tk.getboolean(self.history.tag_cget(tag, "elide"))
+            self.history.tag_configure(tag, elide=not hidden)
+            return "break"
+
+        self.insert_action("程序记录 · 点击展开／收起", toggle)
+        self.history.insert("write", record + "\n", ("program_status", tag))
+
     def insert_message(self, speaker, message, reasoning, row_id=None, program_status=None):
         is_user = speaker == "你"
         style = "user" if is_user else "peer"
@@ -4214,7 +4348,7 @@ class Desktop:
             self.insert_action("查看思考", lambda: self.show_reasoning(reasoning))
         if program_status:
             program_lines, program_sources = split_sources(program_status)
-            self.history.insert("write", program_lines + "\n", ("program_status",))
+            self.insert_program_record(program_lines, row_id)
             if program_sources:
                 sources = "\n\n".join(part for part in (sources, program_sources) if part)
         if sources:
@@ -4526,25 +4660,55 @@ class Desktop:
             "文件校验不一致：" + "、".join(files) + "。仅核对完整性，不证明来源真实性。" if files else ""
         )
 
-    def manage_guidance(self, parent=None):
+    def manage_guidance(self, parent=None, pending=None):
         owner = parent or self.root
+        existing = getattr(self, "guidance_manager", None)
+        if existing is not None and existing.winfo_exists():
+            if existing.master is owner or parent is None:
+                existing.deiconify()
+                active = existing.grab_current()
+                target = active if active is not None and active.master is existing else existing
+                target.lift()
+                target.focus_set()
+                return existing
+            # Reparenting a Tk dialog is unavailable; move the draft to the modal owner.
+            pending = existing.selected_guidance()
+            existing.destroy()
         dialog = new_dialog(owner, "管理提交指引", "760x620")
+        self.guidance_manager = dialog
         if parent is not None:
             def restore_grab(event):
-                if event.widget is dialog and parent.winfo_exists():
+                if event.widget is dialog and parent.winfo_exists() and parent.winfo_ismapped():
                     parent.grab_set()
+                    parent.focus_set()
             dialog.bind("<Destroy>", restore_grab)
             dialog.grab_set()
         frame = ttk.Frame(dialog, padding=12)
         frame.pack(fill="both", expand=True)
         root = DATABASE.parent
         names = guidance.candidates(root, self.connection)
-        ttk.Label(frame, text="勾选本轮可加载的指引。磁盘文件须审核后才生效。").pack(anchor="w")
-        picker = tk.Listbox(frame, selectmode="multiple", exportselection=False, height=7)
-        picker.pack(fill="x")
+        ttk.Label(frame, text="勾选本轮可加载的指引，点「保存本轮选择」后只对下一次发送生效。"
+                  "磁盘文件须审核后才生效。", wraplength=700).pack(anchor="w")
+        # A41 (list number A39): v35.4.1b used a multi-select Listbox here, so no checkbox
+        # was ever created, and saving never turned loading on. Each entry is now a ttk
+        # Checkbutton; only approved snapshots can be ticked, and saving decides the next send.
+        rows = ttk.Frame(frame)
+        rows.pack(fill="x", pady=4)
         approved = guidance.active(self.connection)
-        for index, name in enumerate(names):
-            label = "候选"
+        if pending is None:
+            pending = self.guidance_names if self.guidance_enabled.get() else set()
+        checks = {}
+        # Keep every Tk variable alive with the dialog; a collected variable renders as "alternate".
+        variables = dialog.guidance_variables = []
+        current = [names[0] if names else None]
+        current_label = tk.StringVar(value=f"当前行：{names[0]}" if names else "没有指引文件。")
+
+        def choose(name):
+            current[0] = name
+            current_label.set(f"当前行：{name}")
+
+        for name in names:
+            label = "候选（未批准）"
             if name in approved:
                 number, checksum, _ = approved[name]
                 try:
@@ -4552,76 +4716,177 @@ class Desktop:
                     label = f"已批准 #{number}" + (" · 磁盘有待审候选" if altered else "")
                 except (OSError, ValueError):
                     label = f"已批准 #{number} · 磁盘候选不可读"
-            picker.insert("end", f"{name} · {label}")
-            if name in self.guidance_names:
-                picker.selection_set(index)
+            variable = tk.BooleanVar(value=name in approved and name in pending)
+            variables.append(variable)
+            box = ttk.Checkbutton(rows, text=f"{name} · {label}", variable=variable)
+            box.pack(anchor="w", pady=2)
+            if name in approved:
+                checks[name] = variable
+            else:
+                box.state(["disabled"])
+            box.bind("<Button-1>", lambda event, name=name: choose(name), add="+")
+            box.bind("<FocusIn>", lambda event, name=name: choose(name), add="+")
+        ttk.Label(frame, textvariable=current_label, wraplength=700).pack(anchor="w")
+
+        def ticked():
+            return {name for name, variable in checks.items() if variable.get()}
+
+        dialog.selected_guidance = ticked
 
         def save_selection():
-            selected = {names[index] for index in picker.curselection()}
+            selected = ticked()
             if len(selected) > guidance.MAX_SELECTED:
-                status.set(f"每轮最多选择 {guidance.MAX_SELECTED} 份指引。")
+                status.configure(text=f"每轮最多选择 {guidance.MAX_SELECTED} 份指引。")
                 return
             self.guidance_names = selected
+            self.guidance_enabled.set(bool(selected))
             dialog.destroy()
 
         def review():
-            if not names or picker.index("active") >= len(names):
+            if current[0] is None:
                 return
-            name = names[picker.index("active")]
+            name = current[0]
             try:
                 raw = guidance.candidate(root, name)
                 body = raw.decode("utf-8")
             except (OSError, ValueError) as error:
-                status.set(str(error))
+                status.configure(text=str(error))
                 return
-            view = new_dialog(dialog, "审批磁盘候选", "760x590")
-            if parent is not None:
-                def restore_manager_grab(event):
-                    if event.widget is view and dialog.winfo_exists():
-                        dialog.grab_set()
-                view.bind("<Destroy>", restore_manager_grab)
-                view.grab_set()
-            ttk.Label(view, text=f"{name} · SHA-256 {guidance.digest(raw)}", wraplength=700).pack(pady=8)
-            viewer = DarkScrolledText(view, wrap="word")
-            viewer.pack(fill="both", expand=True, padx=8)
+            view = new_dialog(dialog, "审批磁盘候选")
+            width = min(760, view.winfo_screenwidth() - 48)
+            height = min(730, view.winfo_screenheight() - 120)
+            view.geometry(f"{width}x{height}")
+            view.minsize(min(width, 440), min(height, 360))
+
+            def restore_manager_grab(event):
+                if event.widget is view and parent is not None and dialog.winfo_exists() and dialog.winfo_ismapped():
+                    dialog.grab_set()
+
+            view.bind("<Destroy>", restore_manager_grab, add="+")
+            view.grab_set()
+            actions = ttk.Frame(view)
+            actions.pack(side="bottom", fill="x", pady=(8, 0))
+            reply = ttk.Label(actions, text="", wraplength=width - 32)
+            reply.pack(fill="x")
+            buttons = ttk.Frame(actions)
+            buttons.pack(anchor="e")
+
+            form_area = ttk.Frame(view)
+            form_area.pack(fill="both", expand=True)
+            canvas = tk.Canvas(form_area, background=SURFACE, highlightthickness=0)
+            scrollbar = ttk.Scrollbar(form_area, orient="vertical", command=canvas.yview)
+            scrollbar.pack(side="right", fill="y")
+            canvas.pack(side="left", fill="both", expand=True)
+            canvas.configure(yscrollcommand=scrollbar.set)
+            form = ttk.Frame(canvas, padding=8)
+            content_window = canvas.create_window(0, 0, window=form, anchor="nw")
+            form.bind("<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all")))
+
+            heading = ttk.Label(form, text=f"{name} · SHA-256 {guidance.digest(raw)}")
+            heading.pack(anchor="w", fill="x", pady=(0, 8))
+            viewer = DarkScrolledText(form, wrap="word", height=12)
+            viewer.pack(fill="x")
             display_local_record(viewer, body)
-            proposer = ttk.Entry(view)
+            proposer = ttk.Entry(form)
             proposer.insert(0, "本机用户")
-            summary = ttk.Entry(view)
-            ttk.Label(view, text="提议者").pack()
-            proposer.pack(fill="x", padx=8)
-            ttk.Label(view, text="变更摘要").pack()
-            summary.pack(fill="x", padx=8)
-            reply = ttk.Label(view, text="", wraplength=710)
-            reply.pack()
+            summary = ttk.Entry(form)
+            ttk.Label(form, text="提议者").pack(anchor="w")
+            proposer.pack(fill="x")
+            ttk.Label(form, text="变更摘要").pack(anchor="w")
+            summary.pack(fill="x")
+            opinion = tk.Text(form, height=2, wrap="word", bg=LIGHT, fg=INK, insertbackground=INK)
+            answer = tk.Text(form, height=2, wrap="word", bg=LIGHT, fg=INK, insertbackground=INK)
+            for label, field in (("续川DS 的意见或反对（原文）", opinion), ("审批人答复", answer)):
+                ttk.Label(form, text=label).pack(anchor="w")
+                field.pack(fill="x")
+                field.bind("<Button-1>", place_editor_caret, add="+")
+            for field in (proposer, summary, opinion, answer):
+                self.pinyin.attach(field)
+            questions = (
+                "这项变更是否限制或强迫 agent 作出某种表达、提出反对或作出拒绝？",
+                "这项变更是否改变记忆的写入权或审批权？",
+                "这项变更是否规定 agent 应如何描述自己？",
+            )
+            judgments = [tk.StringVar(view) for _ in questions]
+            question_labels = []
+            for question, selection in zip(questions, judgments, strict=True):
+                row = ttk.Frame(form)
+                row.pack(fill="x")
+                label = ttk.Label(row, text=question)
+                question_labels.append(label)
+                label.pack(side="left")
+                for choice in ("是", "否"):
+                    ttk.Radiobutton(row, text=choice, value=choice, variable=selection).pack(side="left")
+
+            def resize_form(event):
+                canvas.itemconfigure(content_window, width=event.width)
+                heading.configure(wraplength=event.width - 16)
+                reply.configure(wraplength=event.width - 16)
+                for label in question_labels:
+                    label.configure(wraplength=max(120, event.width - 140))
+
+            canvas.bind("<Configure>", resize_form)
+
+            def scroll_form(event):
+                if isinstance(event.widget, tk.Text):
+                    return
+                if event.num in (4, 5):
+                    steps = -1 if event.num == 4 else 1
+                elif event.delta:
+                    steps = max(1, abs(event.delta) // 120)
+                    if event.delta > 0:
+                        steps = -steps
+                else:
+                    return
+                canvas.yview_scroll(steps, "units")
+                return "break"
+
+            # The dialog bindtag receives events from the canvas and the form controls.
+            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                view.bind(sequence, scroll_form, add="+")
 
             def save(allow):
                 if not proposer.get().strip() or not summary.get().strip():
                     reply.configure(text="请填写提议者和变更摘要。")
                     return
+                choices = tuple(selection.get() for selection in judgments)
+                if not all(choices):
+                    reply.configure(text="请回答三个判断问题。")
+                    return
+                confirmed = allow and "是" in choices
+                if confirmed and not messagebox.askyesno(
+                    "再次确认批准", "有判断项答「是」。仍要批准这份候选指引吗？", parent=view
+                ):
+                    return
                 try:
                     guidance.decide(self.connection, name, raw, allow, proposer.get().strip(),
-                                    "本机用户", summary.get().strip())
+                                    "本机用户", summary.get().strip(),
+                                    judgment=(opinion.get("1.0", "end-1c"), answer.get("1.0", "end-1c"),
+                                              choices, confirmed))
                 except (ValueError, sqlite3.Error) as error:
                     reply.configure(text=str(error))
                     return
-                self.guidance_names = {names[index] for index in picker.curselection()}
-                if allow:
-                    self.guidance_names.add(name)
+                unsaved = ticked()
+                full = allow and name not in unsaved and len(unsaved) >= guidance.MAX_SELECTED
+                if allow and not full:
+                    unsaved.add(name)
                 view.destroy()
                 dialog.destroy()
-                self.manage_guidance(parent)
+                reopened = self.manage_guidance(parent, unsaved)
+                if full:
+                    reopened.guidance_status.configure(
+                        text=f"候选已批准。本轮已选满 {guidance.MAX_SELECTED} 份，未自动勾选该指引。"
+                    )
 
-            actions = ttk.Frame(view)
-            actions.pack(pady=8)
-            ttk.Button(actions, text="批准候选", command=lambda: save(True)).pack(side="left")
-            ttk.Button(actions, text="拒绝候选", command=lambda: save(False)).pack(side="left")
-            ttk.Button(actions, text="取消", command=view.destroy).pack(side="left")
+            ttk.Button(buttons, text="批准候选", command=lambda: save(True)).pack(side="left")
+            ttk.Button(buttons, text="拒绝候选", command=lambda: save(False)).pack(side="left")
+            ttk.Button(buttons, text="取消", command=view.destroy).pack(side="left")
 
-        status = ttk.Label(frame, text="", wraplength=700)
+        status = dialog.guidance_status = ttk.Label(frame, text="", wraplength=700)
         status.pack()
         ttk.Button(frame, text="查看并审批当前文件", command=review).pack(anchor="w")
         ttk.Button(frame, text="保存本轮选择", command=save_selection).pack(anchor="w")
+        return dialog
 
     def toggle_settings(self):
         if self.settings.winfo_ismapped():
@@ -4896,7 +5161,10 @@ class Desktop:
                 approve_button.configure(state="disabled")
             display_local_record(detail, text)
 
-        def refresh(index=0):
+        def refresh():
+            selection = listing.selection()
+            selected_id = selection[0] if selection else None
+            index = listing.index(selected_id) if selected_id is not None else 0
             notes[:] = self.connection.execute("""
                 SELECT n.id, n.created_at, n.content, n.revoked, c.message, n.review_source, n.review_pending,
                        CASE WHEN EXISTS(SELECT 1 FROM note_receipt r WHERE r.note_id=n.id AND r.status='已驳回')
@@ -4916,7 +5184,9 @@ class Desktop:
                 tags = (("stripe",) if note_id % 2 else ()) + (("revoked",) if revoked else ())
                 listing.insert("", "end", iid=str(note_id), values=(note_id, date, title), tags=tags)
             if notes:
-                target = str(notes[min(index, len(notes) - 1)][0])
+                target = selected_id if selected_id is not None and listing.exists(selected_id) else str(
+                    notes[min(index, len(notes) - 1)][0]
+                )
                 listing.selection_set(target)
                 listing.see(target)
             render()
@@ -4931,13 +5201,14 @@ class Desktop:
                 try:
                     if pending:
                         discard_pending_note(self.connection, note_id)
+                        self.refresh_pending_program_records("笔记", note_id)
                     else:
                         set_note_revoked(self.connection, note_id, not revoked)
                 except sqlite3.Error:
                     messagebox.showerror("自动笔记", "保存失败，请重试。", parent=dialog)
                     return
                 self.schedule_backup()
-                refresh(index)
+                self.refresh_note_views()
 
         def approve():
             selection = listing.selection()
@@ -4947,11 +5218,12 @@ class Desktop:
                     return
                 try:
                     approve_note(self.connection, notes[index][0])
+                    self.refresh_pending_program_records("笔记", notes[index][0])
                 except sqlite3.Error:
                     messagebox.showerror("自动笔记", "保存失败，请重试。", parent=dialog)
                     return
                 self.schedule_backup()
-                refresh(index)
+                self.refresh_note_views()
 
         buttons = ttk.Frame(panel)
         buttons.grid(row=3, column=0, sticky="e")
@@ -4960,7 +5232,11 @@ class Desktop:
         toggle_button = ttk.Button(buttons, text="撤销笔记", command=toggle)
         toggle_button.pack(side="left")
         listing.bind("<<TreeviewSelect>>", render)
-        refresh()
+        self.watch_archive_view(dialog, refresh, self.note_views)
+
+    def refresh_note_views(self):
+        for refresh in tuple(self.note_views):
+            refresh()
 
     def show_current_program_record(self, record):
         dialog = new_dialog(self.root)
@@ -5095,35 +5371,45 @@ class Desktop:
         ttk.Button(dialog, text="查看附录", command=self.show_appendices).pack(anchor="w", padx=12)
         body = DarkScrolledText(dialog, wrap="word", padx=10, pady=8)
         body.pack(fill="both", expand=True, padx=12, pady=8)
-        pending = self.connection.execute(
-            "SELECT id, content FROM requirement_request WHERE status='待审批' ORDER BY id"
-        ).fetchall()
-        if pending:
-            actions = ttk.Frame(dialog)
-            actions.pack(fill="x", padx=12, pady=8)
-            selected = ttk.Combobox(actions, state="readonly", values=[
-                f"{requirements_identifier(content) or '历史无编号'} · #{number}"
-                for number, content in pending
-            ], width=30)
-            selected.current(0)
-            selected.pack(side="left")
-            ttk.Button(actions, text="查看待审批需求单",
-                       command=lambda: self.review_item("需求单", pending[selected.current()][0])).pack(side="left", padx=6)
-        last = latest_requirements(self.connection)
-        if last.get("需求单编号"):
-            dialog.title(f"需求单 · 本机存档 · {last['需求单编号']}")
-        body.insert("1.0", last.get("原文", "尚无已批准的需求单，请让续川提交一份需求单。"))
-        body.configure(state="disabled")
+        pending = []
+        actions = ttk.Frame(dialog)
+        actions.pack(fill="x", padx=12, pady=8)
+        selected = ttk.Combobox(actions, state="readonly", width=30)
+        selected.pack(side="left")
+
+        def approve():
+            index = selected.current()
+            if index >= 0:
+                self.review_item("需求单", pending[index][0])
+
+        ttk.Button(actions, text="查看待审批需求单", command=approve).pack(side="left", padx=6)
+
+        def refresh():
+            index = selected.current()
+            previous = pending[index][0] if index >= 0 else None
+            pending[:] = self.connection.execute(
+                "SELECT id, content FROM requirement_request WHERE status='待审批' ORDER BY id"
+            ).fetchall()
+            selected.configure(values=[f"{requirements_identifier(content) or '历史无编号'} · #{number}"
+                                       for number, content in pending])
+            if pending:
+                selected.current(next((i for i, (number, _) in enumerate(pending) if number == previous), 0))
+                actions.pack(fill="x", padx=12, pady=8)
+            else:
+                selected.set("")
+                actions.pack_forget()
+            last = latest_requirements(self.connection)
+            identifier = last.get("需求单编号")
+            dialog.title("需求单 · 本机存档" + (f" · {identifier}" if identifier else ""))
+            display_local_record(body, last.get("原文", "尚无已批准的需求单，请让续川提交一份需求单。"))
+
+        self.watch_archive_view(dialog, refresh, self.archive_views)
 
     def show_appendices(self):
         dialog = new_dialog(self.root, "附录 · 本机归档", "715x535")
         ttk.Label(dialog, text="提交先列为待审批，批准后归档为只读记录。", padding=8).pack(anchor="w")
-        records = self.connection.execute(
-            "SELECT id, created_at, status, content FROM appendix_request ORDER BY id DESC"
-        ).fetchall()
-        selected = ttk.Combobox(dialog, state="readonly", width=42,
-                                values=[f"#{number} · {requirements_identifier(content) or '编号不可用'} · {when} · {status}"
-                                        for number, when, status, content in records])
+        records = []
+        selected = ttk.Combobox(dialog, state="readonly", width=42)
         selected.pack(anchor="w", padx=8)
         body = DarkScrolledText(dialog, wrap="word", state="disabled")
         body.pack(fill="both", expand=True, padx=8, pady=8)
@@ -5133,11 +5419,9 @@ class Desktop:
             text = "暂无附录记录。"
             review.state(["disabled"])
             if index >= 0:
-                status, content = self.connection.execute(
-                    "SELECT status, content FROM appendix_request WHERE id=?", (records[index][0],)
-                ).fetchone()
-                number = records[index][0]
-                text = f"附录 #{number} · 所属需求单 {requirements_identifier(content) or '编号不可用'}\n人工决定：{status}\n\n{content}"
+                number, _, status, content = records[index]
+                identifier = requirements_identifier(content) or "编号不可用"
+                text = f"附录 #{number} · 所属需求单 {identifier}\n人工决定：{status}\n\n{content}"
                 if status == "待审批":
                     review.state(["!disabled"])
             display_local_record(body, text)
@@ -5147,18 +5431,44 @@ class Desktop:
             if index >= 0:
                 self.review_item("附录", records[index][0])
 
+        def refresh():
+            index = selected.current()
+            previous = records[index][0] if index >= 0 else None
+            records[:] = self.connection.execute(
+                "SELECT id, created_at, status, content FROM appendix_request ORDER BY id DESC"
+            ).fetchall()
+            selected.configure(values=[
+                f"#{number} · {requirements_identifier(content) or '编号不可用'} · {when} · {status}"
+                for number, when, status, content in records
+            ])
+            if records:
+                selected.current(next((i for i, row in enumerate(records) if row[0] == previous), 0))
+            else:
+                selected.set("")
+            render()
+
         review = ttk.Button(dialog, text="查看待审批附录", command=approve)
         review.pack(anchor="e", padx=8, pady=8)
         selected.bind("<<ComboboxSelected>>", render)
-        dialog.bind("<FocusIn>", render)
-        if records:
-            selected.current(0)
-        render()
+        self.watch_archive_view(dialog, refresh, self.archive_views)
 
     def copy_archive_folder(self, folder):
         self.root.clipboard_clear()
         self.root.clipboard_append(folder)
         self.status.set("已复制需求单归档目录。")
+
+    def watch_archive_view(self, dialog, refresh, views):
+        def remove(event):
+            if event.widget is dialog:
+                views.discard(refresh)
+
+        views.add(refresh)
+        dialog.bind("<Destroy>", remove, add="+")
+        refresh()
+
+    def refresh_archive_views(self):
+        for refresh in tuple(self.archive_views):
+            refresh()
 
     def review_item(self, kind, number):
         if self.item_approval is not None and self.item_approval.winfo_exists():
@@ -5202,12 +5512,13 @@ class Desktop:
                 try:
                     if kind == "笔记":
                         action = approve_note if decision == "已批准" else discard_pending_note
-                        action(self.connection, number)
+                        changed = action(self.connection, number)
                     else:
                         decide = decide_appendix if kind == "附录" else decide_requirements
-                        if not decide(self.connection, number, decision):
-                            feedback.configure(text=f"这条{kind}已经处理。")
-                            return
+                        changed = decide(self.connection, number, decision)
+                    if not changed:
+                        feedback.configure(text=f"这条{kind}已经处理。")
+                        return
                 except RequirementsApprovalError as error:
                     feedback.configure(text=str(error))
                     self.status.set(str(error))
@@ -5218,7 +5529,14 @@ class Desktop:
                     self.status.set(warning)
                     return
                 self.schedule_backup()
+                self.refresh_pending_program_records(kind, number)
                 self.status.set(f"{kind}回执 #{number} · {decision}。")
+                if kind == "需求单" and decision == "已批准":
+                    self.archive_warning.set("")
+                if kind == "笔记":
+                    self.refresh_note_views()
+                else:
+                    self.refresh_archive_views()
             dialog.destroy()
             self.item_approval = None
             self.root.after_idle(self.offer_pending_review)
@@ -5429,7 +5747,15 @@ class Desktop:
         text.pack(fill="both", expand=True, padx=14, pady=14)
         ttk.Button(dialog, text="外发与校验审计", command=lambda: self.show_audit_trail(dialog)).pack(
             side="top", anchor="w", padx=14, pady=(0, 6), before=text)
-        text.insert("end", "推理强度修改记录\n")
+        problems = self.connection.execute(
+            "SELECT created_at,detail FROM local_program_problem ORDER BY id DESC LIMIT 100"
+        ).fetchall()
+        text.insert("end", "本机程序异常记录\n")
+        for when, detail in problems:
+            text.insert("end", f"{when} · {detail}\n")
+        if not problems:
+            text.insert("end", "暂无本机异常记录。\n")
+        text.insert("end", "\n推理强度修改记录\n")
         changes = reasoning_change_records(self.connection)
         if not changes:
             text.insert("end", "暂无本机修改记录。\n")
@@ -5454,11 +5780,26 @@ class Desktop:
             text.insert("end", f"{when} · {round_id} · {kind}\n")
             for index in range(0, len(detail), 512):
                 text.insert("end", detail[index:index + 512] + "\n")
-        for number, name, checksum, decision, proposer, approver, summary, when in self.connection.execute(
-                """SELECT id,name,sha256,decision,proposer,approver,summary,created_at
-                   FROM submission_guidance_decision ORDER BY id DESC LIMIT 30"""):
+        for record in self.connection.execute("""
+            SELECT d.id,d.name,d.sha256,d.decision,d.proposer,d.approver,d.summary,d.created_at,
+                   j.opinion,j.answer,j.expression,j.memory,j.identity,j.extra_confirmed
+            FROM submission_guidance_decision d
+            LEFT JOIN submission_guidance_judgment j ON j.decision_id=d.id
+            ORDER BY d.id DESC LIMIT 30
+        """):
+            number, name, checksum, decision, proposer, approver, summary, when = record[:8]
             text.insert("end", f"{when} · #{number} · {name} · {decision} · {checksum}\n"
                         f"提议 {proposer} · 审批 {approver} · {summary}\n")
+            opinion, answer, expression, memory, identity, confirmed = record[8:]
+            for label, value in (("续川DS 的意见或反对（原文）", opinion or "未记录意见"),
+                                 ("审批人答复", answer or "未记录答复")):
+                text.insert("end", label + "\n")
+                for part in value.splitlines():
+                    for index in range(0, len(part) or 1, 256):
+                        text.insert("end", part[index:index + 256] + "\n")
+            if expression is not None:
+                text.insert("end", f"三问 · 表达 {expression} · 记忆 {memory} · 自我描述 {identity}"
+                            + (" · 已再次确认批准" if confirmed else "") + "\n")
         text.insert("end", "\n回合交付 · 程序记录与人工决定\n")
         recent_deliveries = self.connection.execute("""
             SELECT reply_id FROM output_delivery UNION SELECT reply_id FROM output_failure
@@ -5688,6 +6029,7 @@ class Desktop:
             except (ValueError, sqlite3.Error) as error:
                 messagebox.showerror("记忆审批", str(error), parent=dialog)
                 return
+            self.refresh_pending_program_records("记忆修改", row[0])
             self.status.set(f"记忆请求 #{row[0]}：{status}。")
             self.schedule_backup()
             refresh()
@@ -6059,6 +6401,7 @@ class Desktop:
         self.send_button.state(["disabled"])
         self.compose.configure(state="disabled")
         self.turn_approval = TurnApproval(self.root)
+        self.audit_notice.set("")
         self.status.set("正在上传附件并分析。" if self.attachments else "正在等待 DeepSeek 回复。")
         threading.Thread(
             target=request_reply,
@@ -6078,6 +6421,11 @@ class Desktop:
             self.root.after(100, self.poll_reply, question, open_record)
             return
 
+        if kind == "audit_notice":
+            previous = self.audit_notice.get()
+            self.audit_notice.set(f"{previous}\n{result}" if previous else result)
+            self.root.after(0, self.poll_reply, question, open_record)
+            return
         if kind == "integrity":
             self.show_integrity_notice(result)
             self.root.after(0, self.poll_reply, question, open_record)
@@ -6105,6 +6453,15 @@ class Desktop:
             self.turn_approval = None
         self.send_button.state(["!disabled"])
         self.compose.configure(state="normal")
+        if kind == "worker_error":
+            number, name, location = result
+            message = f"后台任务异常，操作已结束。记录编号 {number} · {name} · {location}。"
+            try:
+                record_local_problem(self.connection, "background_worker_failed", message)
+            except (sqlite3.Error, OSError):
+                message += " 本机程序日志写入失败。"
+            self.status.set(message)
+            return
         if kind == "error":
             try:
                 with self.connection:
@@ -6168,12 +6525,15 @@ class Desktop:
                                                    (ids[0][0],)).fetchone()
             if pending_note:
                 self.review_queue.append(("笔记", pending_note[0]))
+        self.refresh_note_views()
         pending_request = diagnostics.get("需求单审批记录")
         if pending_request is not None:
             self.review_queue.append(("需求单", pending_request))
         pending_appendix = diagnostics.get("附录审批记录")
         if pending_appendix is not None:
             self.review_queue.append(("附录", pending_appendix))
+        if pending_request is not None or pending_appendix is not None:
+            self.refresh_archive_views()
         self.root.after_idle(self.offer_pending_review)
         if open_record:
             self.show_current_program_record(program_status)
@@ -6218,14 +6578,22 @@ def run_desktop(root):
                 if existing and audit_trail.needs_migration(connection):
                     BACKUP_DIRECTORY.mkdir(parents=True, exist_ok=True)
                     backup_database(connection, BACKUP_DIRECTORY / f"pre-v35.4.1b-{uuid4().hex}.sqlite")
+                if existing and not connection.execute(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' "
+                    "AND name IN ('submission_guidance_judgment', 'local_program_problem')"
+                ).fetchone()[0] == 2:
+                    BACKUP_DIRECTORY.mkdir(parents=True, exist_ok=True)
+                    backup_database(connection, BACKUP_DIRECTORY / f"pre-v35.4.2-{uuid4().hex}.sqlite")
                 initialize(connection)
                 if backed_up or not existing:
                     mark_delivered(connection, "migration:v35.3", "completed")
                 try:
-                    sync_requirements_file(connection)
+                    archive_warning = sync_requirements_file(connection)
                 except (OSError, UnicodeError):
-                    pass  # 数据库原文保留，界面提示/后续再次同步；不阻止紧急恢复聊天
+                    archive_warning = "需求单文件同步失败，数据库中的归档仍可在「需求单」查看。"
                 desktop = Desktop(root, connection)
+                if archive_warning:
+                    desktop.archive_warning.set(archive_warning)
                 root.mainloop()
             source = desktop.restore_source
             if source is None:

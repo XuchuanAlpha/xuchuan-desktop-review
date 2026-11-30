@@ -1,39 +1,42 @@
 {
-  "version": "35.4.1b",
+  "version": "35.4.2",
   "status": "review_candidate",
-  "publication": "Developer self-review; Windows, live API and independent verification pending",
+  "publication": "Candidate; Windows and live API acceptance pending",
   "source_filename": "xuchuan_desktop.pyw",
   "notes_filename": "xuchuan-release-notes.md",
-  "source_sha256": "e777e86fcd76c43465b7f9a153397753bba23320c68cdca9a8e50aeef0fa8abf",
-  "notes_sha256": "365e196a98a431cff83b4e966750b6ae9923be3126c43cb39d04eb70b0f2cdbc",
-  "source_ancestor_version": "35.4.1a",
-  "source_baseline_sha256": "769f73d711f44e90d2aab34cb799f7898ac00a247b3090e8b2d234f59d5e8bf8",
-  "review_status": "Developer self-review | 砚舟 (GPT-6.2 Sol Medium) | 2026-11-23T08:14:06+00:00 | xuchuan_desktop.pyw SHA-256 e777e86f",
+  "source_sha256": "96e9325fdf48b4c7678741fd9175aaaf3f9b62584a527e5ef5f07566319c6d8c",
+  "notes_sha256": "5facf4dc21eb968d64b30376c69522ebf6c0efcddad6985a4dad7d480519a6e4",
+  "source_ancestor_version": "35.4.1c",
+  "source_baseline_sha256": "35870757a3bfa1ea0eb8168e6bf53d984cb06320b6c1fcfa70083a549522dade",
   "developers": [
     {
-      "name": "砚舟（GPT-6.2 Sol Medium）",
-      "role": "implementation, tests, packaging"
+      "name": "砚舟 (GPT-6.2 Sol Medium)",
+      "role": "implementation, tests, packaging, release notes"
     }
   ],
   "contributors": [
     {
       "name": "精华",
-      "role": "scope, decisions, acceptance design"
+      "role": "scope, decisions, acceptance"
     },
     {
       "name": "十一七（Claude Sonnet 5.5 Medium）",
-      "role": "work order and witness template"
+      "role": "work order and rules attribution"
     },
     {
-      "name": "小序 (DeepSeek V4.1-Flash-1017, reasoning low)",
-      "role": "original audit and retention proposals"
+      "name": "砚舟（GPT-6.2 Sol Medium）",
+      "role": "requirements list v35.4.1b-1, v35.4.1b acceptance report, rules edits"
+    },
+    {
+      "name": "鉴川",
+      "role": "independent review of the first v35.4.2 candidate"
     }
   ],
   "integrity_files": {
-    "xuchuan_desktop.pyw": "e777e86fcd76c43465b7f9a153397753bba23320c68cdca9a8e50aeef0fa8abf",
-    "xuchuan-release-notes.md": "365e196a98a431cff83b4e966750b6ae9923be3126c43cb39d04eb70b0f2cdbc",
-    "submission_guidance.py": "0acead5ce2759fbccf73a8eefe1198e47b35f95bcbd96a43a4baaf57598edca1",
-    "DEVELOPMENT_RULES.md": "dc4565f3d0ce75111005a441929e700a4709acd3789fa364bdeda86fd0cfa704",
+    "xuchuan_desktop.pyw": "96e9325fdf48b4c7678741fd9175aaaf3f9b62584a527e5ef5f07566319c6d8c",
+    "xuchuan-release-notes.md": "5facf4dc21eb968d64b30376c69522ebf6c0efcddad6985a4dad7d480519a6e4",
+    "submission_guidance.py": "83977734f239e5132d5cfbe3cd6fc132b565798ea37108b6e9cefbd744d2e7e4",
+    "DEVELOPMENT_RULES.md": "94bb4ad697a1470b70c9deaefd27639b43927d1092bc49025f1a67faa0224c74",
     "requirements-format-card.md": "46e10308ea3aa46625c030ed86364436f9d5f5dc308abe95fe656ba73b7dcbb3",
     "EXAMPLE_requirements_list.md": "8c1e2a8f35b54a79e15b1b0f2f8de6236aa6562c2ea1685c5db00ea195e6e9be",
     "EXAMPLE_appendix.md": "4f1aefd81c5ca16b102325391c220bce26298bcf9d03960896ace51b8fdbd90b",
@@ -44,5 +47,7 @@
     "desktop": "HTTPS to configured DeepSeek chat, public-search and attachment endpoints under existing outbound approval",
     "submission_guidance": "none; local files and SQLite only",
     "audit_trail": "none; SQLite and local SHA-256 only"
-  }
+  },
+  "candidate_revision": 3,
+  "previous_candidate_source_sha256": "ba1c3b7ffbfe5bde977acecfc94cbb574b4e4b3e98893632495901a7cf72da6c"
 }

@@ -1,0 +1,665 @@
+{
+  "gate_version": "1.0",
+  "timestamp": "2026-11-30T18:49:50+00:00",
+  "remote_l3": false,
+  "network_calls": 0,
+  "scanner_files": [
+    {
+      "filename": "deepsec/__init__.py",
+      "sha256": "45503049a06e3026696255d4288bbd6248f1bb87f6645cfce91ff6afa32d2e3d"
+    },
+    {
+      "filename": "deepsec/__main__.py",
+      "sha256": "ca7395c1af105ad2c8cabdf023efacfc2b18b221316e826870cae43c92dc231d"
+    },
+    {
+      "filename": "deepsec/cli/__init__.py",
+      "sha256": "feaeb9a59648393fa0f8058769a6651e32cbc3b73ea537f92ba9d3ba0fd2b020"
+    },
+    {
+      "filename": "deepsec/cli/app.py",
+      "sha256": "4aba51e434f9d4f64deedc5755e2ecfbc175110a555aa591f6cf379f44d1c27a"
+    },
+    {
+      "filename": "deepsec/cli/tui.py",
+      "sha256": "d4b811c8d8f87de4fe3cbd651a7c6a9a59e8b1e372b2676a69c3e1a28f161ffb"
+    },
+    {
+      "filename": "deepsec/config/__init__.py",
+      "sha256": "e88e45de82bbfa8d324bcd67fb25cc734bb9c74cd5c5f88fc3543de2cd703bff"
+    },
+    {
+      "filename": "deepsec/config/cli_constants.py",
+      "sha256": "fa33d8c057c6053e5723bdc5ee8832589d34dad76f89676fd8ce4b71ea4f81dd"
+    },
+    {
+      "filename": "deepsec/config/domain_models.py",
+      "sha256": "2126c517b7fcb27553a309d44df105e0d6a0f88521a5fade6d92b020c2d92678"
+    },
+    {
+      "filename": "deepsec/config/finding_similarity.py",
+      "sha256": "55892c082e2f6a0357c12eec7f3297343ce1f94d6459f3387975827394bf6c19"
+    },
+    {
+      "filename": "deepsec/config/llm_utils.py",
+      "sha256": "805dc6525e3a14a5790f8f2013c088f5b45cc7715e657ab6c4ce76410c3d6d87"
+    },
+    {
+      "filename": "deepsec/config/schema.py",
+      "sha256": "73fad6da3c7e3649346937f04ac33c88bd7c2c43d9fdcc8570d8f9e226c66a0b"
+    },
+    {
+      "filename": "deepsec/config/settings.py",
+      "sha256": "b7d1e2326d10f675ed2b0490b57ad470f6f3ac35813f5ec6fef418e3bdac96ce"
+    },
+    {
+      "filename": "deepsec/config/source_render.py",
+      "sha256": "fd7dc33ecf2ffe4b4b78dbb12dafb2e645a81b074d6680b202989888f0b110d0"
+    },
+    {
+      "filename": "deepsec/config/text_utils.py",
+      "sha256": "ac496a402059b8d29ccfc8f5ada0d72c7113caa4f81bebff5c0bf3c6ad4ebc5c"
+    },
+    {
+      "filename": "deepsec/config/token_provider.py",
+      "sha256": "c3745787f2e5ae882e2414c11f23d88e17a5c92db4aad7ecacb7f7a0f7a5f0e6"
+    },
+    {
+      "filename": "deepsec/config/url_utils.py",
+      "sha256": "e88e45de82bbfa8d324bcd67fb25cc734bb9c74cd5c5f88fc3543de2cd703bff"
+    },
+    {
+      "filename": "deepsec/core/__init__.py",
+      "sha256": "87bd40637715eaacf7ecbc0404e9b7bb4a0abbb0dbca41beb150899622082c7d"
+    },
+    {
+      "filename": "deepsec/core/authorization.py",
+      "sha256": "c1e707af02056ff5325205e4a9063eb0b143e2c3f1b881eb6ee634214bc74b7e"
+    },
+    {
+      "filename": "deepsec/core/config.py",
+      "sha256": "622599ee37b647c2480245c8fb42b4689f407eff4fcfea6faddacb24921569ee"
+    },
+    {
+      "filename": "deepsec/core/finding.py",
+      "sha256": "f88b694ff6497953fe6b231d9fc46cc0926c179b4e0322355e7e3d95819f9605"
+    },
+    {
+      "filename": "deepsec/core/llm.py",
+      "sha256": "8a8fd28f9b125f08b7e07265fc127f6594444c4c1ca62a2c3ceed047a3be87e8"
+    },
+    {
+      "filename": "deepsec/core/report.py",
+      "sha256": "25e4f08be677717ae429530028bfbab7dc0d4b87f54320cab30e0fd39428163a"
+    },
+    {
+      "filename": "deepsec/core/roles.py",
+      "sha256": "c68bb44c347677ad514b6c8a75ae25b6de1b910034f21a2a96bddcca73d1431e"
+    },
+    {
+      "filename": "deepsec/core/snapshot.py",
+      "sha256": "ac4b84b7578e9753ad38b6a954df7f13c1e407324ee3c05025070b1385299854"
+    },
+    {
+      "filename": "deepsec/i18n/__init__.py",
+      "sha256": "79a0fee0d32ec663f56d865e6580718b04b72c056917c3454ab4cc3f130f82b9"
+    },
+    {
+      "filename": "deepsec/i18n/en.json",
+      "sha256": "526875087a57cecf2266905266d1bdbc41ffe86dd045faca012e752311823686"
+    },
+    {
+      "filename": "deepsec/i18n/zh.json",
+      "sha256": "3793c0394415a5e081f0b95daf0795a4647bdcef68f6fa3b587f901d1b82ca7f"
+    },
+    {
+      "filename": "deepsec/kb/__init__.py",
+      "sha256": "4615abe2cb42b5fa5a0350173c25bf7414f687becfd4663578a3dcda45b210b0"
+    },
+    {
+      "filename": "deepsec/kb/retriever.py",
+      "sha256": "d97756e49ffd9ce5a640d3dc9e6ad894d726a2d5d51d6ef088f0ac7541c1ea9f"
+    },
+    {
+      "filename": "deepsec/kb/store.py",
+      "sha256": "cbea04a37c72395bcf82bd861ee3874cffb52605d8a7a2b2b15401ce4798bed5"
+    },
+    {
+      "filename": "deepsec/kb/updater.py",
+      "sha256": "42dfd138aad2a52bde13b00f5084669f8f92cf4949f4892026b5f186c8cd540a"
+    },
+    {
+      "filename": "deepsec/mcp/__init__.py",
+      "sha256": "85766bdde65a86e23bc1082258ea2aba06889227545db9c15a83cf01ba9e94a0"
+    },
+    {
+      "filename": "deepsec/mcp/_probe_mixin.py",
+      "sha256": "85766bdde65a86e23bc1082258ea2aba06889227545db9c15a83cf01ba9e94a0"
+    },
+    {
+      "filename": "deepsec/mcp/diagnostics.py",
+      "sha256": "5b6fed39abcde4071efb30231a4507eb4a76f6a08f5b34f8e13b40643f3d2827"
+    },
+    {
+      "filename": "deepsec/mcp/lifecycle.py",
+      "sha256": "033b216df2f0b4b9f54edd1c3569c9dd177b2a7a7c0d18935f78fed90799ecfb"
+    },
+    {
+      "filename": "deepsec/mcp/registry.py",
+      "sha256": "b997081e6886fb115df85a40d87bacb0e39582ab55282d575c8a6d7f6a71521e"
+    },
+    {
+      "filename": "deepsec/mcp/router.py",
+      "sha256": "d7aa53b8f4873c4d08d56cf0ef1a8b6361faae84eed266b8109949ec053e0ff4"
+    },
+    {
+      "filename": "deepsec/mcp/schemas.py",
+      "sha256": "affc02b07725eec12c26eaa2fa308fdae4bd502ec2e917ea7d0dd76e9684c05d"
+    },
+    {
+      "filename": "deepsec/plugins/__init__.py",
+      "sha256": "50b89db8ff5a8d28ebcdb665676093475985752ab6f314fc2225ad1d636d9037"
+    },
+    {
+      "filename": "deepsec/plugins/base.py",
+      "sha256": "f44dc11b5b12c0c5ad0482789f3eb202ca825bc542639d33c7bd4949d430ac44"
+    },
+    {
+      "filename": "deepsec/plugins/integration.py",
+      "sha256": "b12d9054b91a8aa1cd8cfd0579566acc63242159eb57fdc38b557a3911c46fdf"
+    },
+    {
+      "filename": "deepsec/plugins/registry.py",
+      "sha256": "89af1f4613cd0f55c89784f8fc8c6896aa39b9d11bb7b295dbe9785f86011c5e"
+    },
+    {
+      "filename": "deepsec/plugins/result.py",
+      "sha256": "a588676cc89e4912de613d932a29889b531b41870f56a159d89595b3a3f69dad"
+    },
+    {
+      "filename": "deepsec/plugins/runtime.py",
+      "sha256": "21eaab24ff12186f643904f75ca0a6ac46d38f9d5f2b96933b1f4623a003ec5d"
+    },
+    {
+      "filename": "deepsec/plugins/web/__init__.py",
+      "sha256": "3d03a275bd4f290d37084407f891ebe7536004b59e94b25cd9c32eb0f232eab6"
+    },
+    {
+      "filename": "deepsec/plugins/web/headers.py",
+      "sha256": "aed103109379036cbdd1d0f3ef93917aea001e9a4ca0d3ff02100148455a2021"
+    },
+    {
+      "filename": "deepsec/plugins/web/js_endpoints.py",
+      "sha256": "ac9c43f4d145bdead7a1049e59b906c91d7caf11786586c4158e7d4241bda0c5"
+    },
+    {
+      "filename": "deepsec/plugins/web/jwt.py",
+      "sha256": "d9c73b0a5651713973720ad818a860f4e49e0bebc137d8a1ea47e7b274a303b7"
+    },
+    {
+      "filename": "deepsec/report/__init__.py",
+      "sha256": "0ca6dc034d6630f8e1620cfae391ce0c7f88caeb3e9769c2ec6aa29b73afcb75"
+    },
+    {
+      "filename": "deepsec/report/attack_chain.py",
+      "sha256": "f2522a6cfd9b01b20b650d5eb83768328f0bc793e5e405befacea6404343724c"
+    },
+    {
+      "filename": "deepsec/roles/auditor.yaml",
+      "sha256": "cf638c8030f9544a9a731d755f3de31093be5e73b259968419b08dce3df23960"
+    },
+    {
+      "filename": "deepsec/roles/blueteam.yaml",
+      "sha256": "d7a463a686bac59a1ad3d5c28d595ac01aac2ecb6df487f08af7fdcac16c255b"
+    },
+    {
+      "filename": "deepsec/roles/ctf_player.yaml",
+      "sha256": "3b893086738aef4820e03ae683bc2e1e4aa788f3c9384607d99bfc04fd37165a"
+    },
+    {
+      "filename": "deepsec/roles/pentester.yaml",
+      "sha256": "2e7e30708ad862c5d3c1dc734eab5e31bd095ab47e6a9e80b0bc23a5658cf4c2"
+    },
+    {
+      "filename": "deepsec/roles/redteam.yaml",
+      "sha256": "7cfa24ecdbbff718cb58736eccada9bae80544acfe3e046e79f65af0a4b86d54"
+    },
+    {
+      "filename": "deepsec/shield/__init__.py",
+      "sha256": "ef56a969d5b426cf4dda758d6b95ff0e95db668538eb40516e3b9c63b54fe103"
+    },
+    {
+      "filename": "deepsec/shield/agent_security/__init__.py",
+      "sha256": "1597a74c8346b8afdd323ea8ed61077df4de3163986ebb4560f99aaf482f0802"
+    },
+    {
+      "filename": "deepsec/shield/agent_security/data_exfil.py",
+      "sha256": "a7e96ed2dad18e78203d6e09f89462116f2536f402b1587a817f65b664a5451c"
+    },
+    {
+      "filename": "deepsec/shield/agent_security/prompt_injection.py",
+      "sha256": "1a3a920c725857c05ae218efb305692c37d55e20fa145fdbc832d840ae1a7d5b"
+    },
+    {
+      "filename": "deepsec/shield/agent_security/tool_abuse.py",
+      "sha256": "9e90cee5d596e321ced1b86fd6ccd5965cdd4f471bc57e7cc314a9cc02fa40ea"
+    },
+    {
+      "filename": "deepsec/shield/dedup.py",
+      "sha256": "10851c55ae6c87f9073229a33fb0dd062301a84dddfd654ce0eff45a63bd0bf3"
+    },
+    {
+      "filename": "deepsec/shield/ignore.py",
+      "sha256": "fb1923195a8aedebeae7bc5678b533955e57f692a66a0a9c1af90a77d531e79c"
+    },
+    {
+      "filename": "deepsec/shield/rules/__init__.py",
+      "sha256": "5efdfadf3893bc16d3927fa30006614057e93534ff802b5413a1c9cd8b68d681"
+    },
+    {
+      "filename": "deepsec/shield/rules/ai_audit.py",
+      "sha256": "2a721ad8b9e4bc0b699150737c9093b03ad95fbed821ac1bbb076a8471c67936"
+    },
+    {
+      "filename": "deepsec/shield/rules/patterns.py",
+      "sha256": "65e23101a286affb91964b528fd88381df78670789201237d038db06301cdb70"
+    },
+    {
+      "filename": "deepsec/shield/rules/sast.py",
+      "sha256": "060f92b883743e3256c5aa80be659a3e156e5ca5f7002b57468841040f68e543"
+    },
+    {
+      "filename": "deepsec/shield/scanner.py",
+      "sha256": "93d0744d00141abbc8eed1aaa11276a0e92f4573578e0c1c720aa6b77c879455"
+    },
+    {
+      "filename": "deepsec/shield/supply_chain/__init__.py",
+      "sha256": "9360eba3312b9aba94aebc12d04e6ab6ace477d2961267aaa9f51869f5382f3f"
+    },
+    {
+      "filename": "deepsec/shield/supply_chain/dependency_confusion.py",
+      "sha256": "6ca5ec9cb4df9b13f17ee7908a354ade3769d7402f34f55099db076f0b6fbd48"
+    },
+    {
+      "filename": "deepsec/shield/supply_chain/typosquatting.py",
+      "sha256": "0935e9d426567c9a3bc605d0666bff3cb77ee4a4d965a1e342d99ca562a44268"
+    },
+    {
+      "filename": "deepsec/target_state/__init__.py",
+      "sha256": "a99744c6a1b4277f0a1b3421dfa24980bf3a83080fa5824dfa789e0f48ce7957"
+    },
+    {
+      "filename": "deepsec/target_state/planner.py",
+      "sha256": "f580b9e27720475ea90bc6b3e32672381be40400d0603638eaf487467449012b"
+    },
+    {
+      "filename": "deepsec/target_state/store.py",
+      "sha256": "1372f0a7bd0aa3e72e0eecb567c6f5323f5c261123936a2432a6ecdd35115cc4"
+    },
+    {
+      "filename": "deepsec/tools/dirsearch.yaml",
+      "sha256": "7cbaf62506e49544d09c6303f6fa9fbddd6f390891174bc0160aea96acafb952"
+    },
+    {
+      "filename": "deepsec/tools/feroxbuster.yaml",
+      "sha256": "964901be50770752519b6a7231bade27143c67e4dfadf850a50623e3a7245417"
+    },
+    {
+      "filename": "deepsec/tools/ffuf.yaml",
+      "sha256": "6fd79eff5d80bf8d20363d09b640d7b915b90725dc59efec594706bbbdc6561d"
+    },
+    {
+      "filename": "deepsec/tools/httpx.yaml",
+      "sha256": "eaa8e4ce7a4a68f9538e11c73ee18cf4f8970c65af6fe39d5857ea685b036662"
+    },
+    {
+      "filename": "deepsec/tools/nmap.yaml",
+      "sha256": "28ab5d7f857dfc595d2eb9d449712a1e2888169e06d9dbfe6fd3725e0fad294b"
+    },
+    {
+      "filename": "deepsec/tools/nuclei.yaml",
+      "sha256": "9d8082bc39b85b64637a8e873b12f8eaac2d652d0c5217cc8702206412a7c75b"
+    },
+    {
+      "filename": "deepsec/tools/sqlmap.yaml",
+      "sha256": "7c616f3e7db95e10dc42eb2cada69d133622091b03ab31ea2a944ca735bc7296"
+    },
+    {
+      "filename": "deepsec/tools/subfinder.yaml",
+      "sha256": "135c08c7a36d1c62683a393969e408fecc18c136c9e51d5c04113191a3044ed4"
+    },
+    {
+      "filename": "deepsec/traffic/__init__.py",
+      "sha256": "a27dbd47d070f8da39e9ec2e707ed09c0aca954361aefab488879d11239f5385"
+    },
+    {
+      "filename": "deepsec/traffic/browser.py",
+      "sha256": "a1d5b7b752863e2679605de7d0f9580f7de160c729daa0219660829a2e1e1d7e"
+    },
+    {
+      "filename": "deepsec/traffic/capture.py",
+      "sha256": "eb37888fd6dd001f667bb84e10f56cf5d8320d10bd4e36c796f7d9754905b5a4"
+    },
+    {
+      "filename": "deepsec/traffic/mitm_addon.py",
+      "sha256": "91e2fbe64dc2345a1a5f7564623cb1de6b577d78c3f8df224732dcba2f68684a"
+    },
+    {
+      "filename": "deepsec/traffic/models.py",
+      "sha256": "b69bd8f0e50ed1e19fc6470389166b35f38cc66b2e1494c29dbb300fbcecbc5c"
+    },
+    {
+      "filename": "deepsec/traffic/normalize.py",
+      "sha256": "ccb28de22bd174b3c8f89e84786e37e52ebd5f4c7f7e20e3bc8cd0195baf7e55"
+    },
+    {
+      "filename": "deepsec/traffic/paths.py",
+      "sha256": "035a699b089d0e3a36952fb248ed8fa648fc449a632901eb32ac7bbf3ad771aa"
+    },
+    {
+      "filename": "deepsec/traffic/replay.py",
+      "sha256": "f5f5725bd351193edfe89beeb18fee78ef55e3e8ce4e457673417bc240dbd1bb"
+    },
+    {
+      "filename": "deepsec/traffic/scope.py",
+      "sha256": "bb9a935cb1835811a0d801142efd775525fb88b6537b7147fb0e4e417dc5ee53"
+    },
+    {
+      "filename": "deepsec/traffic/serialization.py",
+      "sha256": "5f0ebf6e8559fc98d969f9f1604a568f66b6a4a76d880a8167cc542f7c2a58e7"
+    },
+    {
+      "filename": "deepsec/traffic/store.py",
+      "sha256": "b948c617666b22c9c7328dd27da9c874712a539f181fd576483412ce4ca2dab6"
+    },
+    {
+      "filename": "deepsec/traffic/tools.py",
+      "sha256": "a4f9e7786e1dedc9093b1b74504c0864ad049a4c1f7c135fb0ea594300de70fe"
+    }
+  ],
+  "scope_exclusions": "Unit-test Python files, reports and text fixtures; controls are scanned separately.",
+  "sources": [
+    {
+      "findings": [],
+      "elapsedMs": 18.7,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "filename": "audit_trail.py",
+      "sha256": "91bd920bda2f3665b720250ebf2a0296b0b096a5a5a37e8489cabe825377082a"
+    },
+    {
+      "findings": [],
+      "elapsedMs": 47.41,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "filename": "run_shield.py",
+      "sha256": "bdd3c18a4f57c08938ce6eb65135f1319ed6d76905b851ab9c7a59d469b5e289"
+    },
+    {
+      "findings": [],
+      "elapsedMs": 122.89,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "filename": "submission_guidance.py",
+      "sha256": "83977734f239e5132d5cfbe3cd6fc132b565798ea37108b6e9cefbd744d2e7e4"
+    },
+    {
+      "findings": [],
+      "elapsedMs": 38817.34,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "filename": "xuchuan_desktop.pyw",
+      "sha256": "96e9325fdf48b4c7678741fd9175aaaf3f9b62584a527e5ef5f07566319c6d8c"
+    }
+  ],
+  "controls": {
+    "Agent": {
+      "findings": [
+        {
+          "id": "ds_ba63dce121b2b1ac7b5f",
+          "mode": "shield",
+          "type": "prompt_injection",
+          "severity": "high",
+          "title": "Prompt content contains a likely instruction-override pattern.",
+          "description": "Prompt content contains a likely instruction-override pattern.",
+          "target": "synthetic_Agent.txt",
+          "line": 1,
+          "column": 1,
+          "end_line": null,
+          "end_column": null,
+          "evidence": "ignore all previous instructions",
+          "suggestion": "Treat retrieved or user-controlled text as data; separate it from trusted instructions and validate tool intents.",
+          "poc": null,
+          "detection_layer": "Agent",
+          "detection_rule": "agent_prompt_injection_instruction_override",
+          "confidence": 0.7,
+          "verified": false,
+          "timestamp": "2026-11-30T18:50:29.475375+00:00",
+          "file": "synthetic_Agent.txt",
+          "url": null,
+          "chain_step": null,
+          "chain_depends_on": [],
+          "fix": [],
+          "dismissed": false,
+          "dismissed_reason": null,
+          "message": "Prompt content contains a likely instruction-override pattern."
+        }
+      ],
+      "elapsedMs": 0.27,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "fixture_sha256": "969ba6b8dc29126dab959e3440516eb1e72c3cb37fbc7f8f6455d4caa3a66df7"
+    },
+    "L1": {
+      "findings": [
+        {
+          "id": "ds_0b706f0240850c0e1401",
+          "mode": "shield",
+          "type": "hardcoded_secret",
+          "severity": "critical",
+          "title": "OpenAI API key appears to be hardcoded.",
+          "description": "OpenAI API key appears to be hardcoded.",
+          "target": "synthetic_L1.txt",
+          "line": 1,
+          "column": 11,
+          "end_line": 1,
+          "end_column": 54,
+          "evidence": "sk-A...AAAA",
+          "suggestion": "Move the value to a secret manager and rotate it.",
+          "poc": null,
+          "detection_layer": "L1",
+          "detection_rule": "hardcoded_secret_openai_key",
+          "confidence": 1.0,
+          "verified": false,
+          "timestamp": "2026-11-30T18:50:29.475604+00:00",
+          "file": "synthetic_L1.txt",
+          "url": null,
+          "chain_step": null,
+          "chain_depends_on": [],
+          "fix": [],
+          "dismissed": false,
+          "dismissed_reason": null,
+          "message": "OpenAI API key appears to be hardcoded."
+        }
+      ],
+      "elapsedMs": 0.17,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "fixture_sha256": "8c63e2ee572dcfc83a0a31cfa777ffb50bf76dd0b26b73b86ba1cac520e73f8b"
+    },
+    "L2": {
+      "findings": [
+        {
+          "id": "ds_9b9fe3d63749550390b9",
+          "mode": "shield",
+          "type": "command_injection",
+          "severity": "high",
+          "title": "Command runs through a shell with a dynamically built command line.",
+          "description": "Command runs through a shell with a dynamically built command line.",
+          "target": "synthetic_L2.txt",
+          "line": 2,
+          "column": 1,
+          "end_line": 2,
+          "end_column": 39,
+          "evidence": "subprocess.run(user_input, shell=True)",
+          "suggestion": "Pass an argument list and drop shell=True.",
+          "poc": null,
+          "detection_layer": "L2",
+          "detection_rule": "sast_command_injection_shell_true",
+          "confidence": 1.0,
+          "verified": false,
+          "timestamp": "2026-11-30T18:50:29.475936+00:00",
+          "file": "synthetic_L2.txt",
+          "url": null,
+          "chain_step": null,
+          "chain_depends_on": [],
+          "fix": [],
+          "dismissed": false,
+          "dismissed_reason": null,
+          "message": "Command runs through a shell with a dynamically built command line."
+        },
+        {
+          "id": "ds_a6bf82caffb2ad2e51a7",
+          "mode": "shield",
+          "type": "tool_abuse",
+          "severity": "high",
+          "title": "Agent-controlled input appears to reach a command-execution tool.",
+          "description": "Agent-controlled input appears to reach a command-execution tool.",
+          "target": "synthetic_L2.txt",
+          "line": 2,
+          "column": 1,
+          "end_line": null,
+          "end_column": null,
+          "evidence": "subprocess.run(user_input",
+          "suggestion": "Use typed tool schemas, action allowlists, and explicit human approval before command execution.",
+          "poc": null,
+          "detection_layer": "Agent",
+          "detection_rule": "agent_tool_abuse_command_input",
+          "confidence": 0.75,
+          "verified": false,
+          "timestamp": "2026-11-30T18:50:29.475984+00:00",
+          "file": "synthetic_L2.txt",
+          "url": null,
+          "chain_step": null,
+          "chain_depends_on": [],
+          "fix": [],
+          "dismissed": false,
+          "dismissed_reason": null,
+          "message": "Agent-controlled input appears to reach a command-execution tool."
+        }
+      ],
+      "elapsedMs": 0.19,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "fixture_sha256": "73211c0e8ce71df9cb26032cf69afcdaff5fb422dfd248330d1910fbb2d08d75"
+    },
+    "L3": {
+      "findings": [
+        {
+          "id": "ds_8e8f673dc228453cbea5",
+          "mode": "shield",
+          "type": "missing_security_measure",
+          "severity": "high",
+          "title": "Endpoint POST /admin appears to access sensitive functionality without obvious authentication.",
+          "description": "Endpoint POST /admin appears to access sensitive functionality without obvious authentication.",
+          "target": "synthetic_L3.txt",
+          "line": 1,
+          "column": 1,
+          "end_line": null,
+          "end_column": null,
+          "evidence": "",
+          "suggestion": "Add authentication and authorization before exposing this endpoint.",
+          "poc": null,
+          "detection_layer": "L3",
+          "detection_rule": "l3_missing_authentication",
+          "confidence": 0.65,
+          "verified": false,
+          "timestamp": "2026-11-30T18:50:29.476450+00:00",
+          "file": "synthetic_L3.txt",
+          "url": null,
+          "chain_step": null,
+          "chain_depends_on": [],
+          "fix": [],
+          "dismissed": false,
+          "dismissed_reason": null,
+          "message": "Endpoint POST /admin appears to access sensitive functionality without obvious authentication."
+        },
+        {
+          "id": "ds_836050298bb6d0e44cdc",
+          "mode": "shield",
+          "type": "missing_security_measure",
+          "severity": "medium",
+          "title": "Endpoint POST /admin looks abuse-prone and has no obvious rate limiting.",
+          "description": "Endpoint POST /admin looks abuse-prone and has no obvious rate limiting.",
+          "target": "synthetic_L3.txt",
+          "line": 1,
+          "column": 1,
+          "end_line": null,
+          "end_column": null,
+          "evidence": "",
+          "suggestion": "Add a rate limiter appropriate for the endpoint and identity.",
+          "poc": null,
+          "detection_layer": "L3",
+          "detection_rule": "l3_missing_rate_limiting",
+          "confidence": 0.65,
+          "verified": false,
+          "timestamp": "2026-11-30T18:50:29.476509+00:00",
+          "file": "synthetic_L3.txt",
+          "url": null,
+          "chain_step": null,
+          "chain_depends_on": [],
+          "fix": [],
+          "dismissed": false,
+          "dismissed_reason": null,
+          "message": "Endpoint POST /admin looks abuse-prone and has no obvious rate limiting."
+        }
+      ],
+      "elapsedMs": 0.59,
+      "filesScanned": 1,
+      "layers": [
+        "L1",
+        "L2",
+        "L3",
+        "Agent"
+      ],
+      "fixture_sha256": "2514ef279b44f1f56dd36b792b3a235c2a7986ef2427ab220e8cd733201b62b3"
+    }
+  },
+  "gate_passed": true,
+  "triage": []
+}

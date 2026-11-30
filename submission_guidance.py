@@ -26,9 +26,16 @@ TARGETS = {
     "requirements_example": "EXAMPLE_requirements_list.md",
     "appendix_example": "EXAMPLE_appendix.md",
     "bundled_guidance": PRIMARY,
+    # A43 (list number A41): the release manifest lists this module, so it must be verifiable.
+    "audit_trail": "audit_trail.py",
 }
 ACTIVE = "active_skill_snapshot"
 SHA256 = re.compile(r"[0-9a-fA-F]{64}")
+# A42 (list number A40): a sealed row names its public-repository commit; a link is accepted
+# when it contains the commit id. The program never resolves the source; it only displays it.
+COMMIT = re.compile(r"[0-9a-fA-F]{7,64}")
+MAX_SOURCE = 300
+WITNESS_LIMIT = "一致只说明文件与见证文件中的记录值相同，不能防止有人在同一台电脑上改动见证文件本身。"
 GUIDANCE_NAME = re.compile(r"xuchuan-submission-[a-z0-9-]{1,48}\.md")
 RULE_NAMES = {"requirements.max_utf8_bytes", "appendix.max_utf8_bytes"}
 TOOL = {
@@ -63,6 +70,14 @@ def initialize(connection):
             id INTEGER PRIMARY KEY, name TEXT NOT NULL, sha256 TEXT NOT NULL,
             content BLOB NOT NULL, decision TEXT NOT NULL, proposer TEXT NOT NULL,
             approver TEXT NOT NULL, summary TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS submission_guidance_judgment (
+            decision_id INTEGER PRIMARY KEY REFERENCES submission_guidance_decision(id),
+            opinion TEXT NOT NULL, answer TEXT NOT NULL,
+            expression TEXT NOT NULL CHECK(expression IN ('是', '否')),
+            memory TEXT NOT NULL CHECK(memory IN ('是', '否')),
+            identity TEXT NOT NULL CHECK(identity IN ('是', '否')),
+            extra_confirmed INTEGER NOT NULL CHECK(extra_confirmed IN (0, 1))
         );
         CREATE TABLE IF NOT EXISTS submission_guidance_event (
             id INTEGER PRIMARY KEY, round_id TEXT NOT NULL, time TEXT NOT NULL,
@@ -152,13 +167,19 @@ def candidate(root, name):
     return read_regular(root, name, MAX_GUIDANCE_BYTES)
 
 
-def decide(connection, name, raw, approved, proposer, approver, summary):
+def decide(connection, name, raw, approved, proposer, approver, summary, *, judgment=None):
     if not GUIDANCE_NAME.fullmatch(name) or len(raw) > MAX_GUIDANCE_BYTES:
         raise ValueError("指引不在允许范围")
     if not (1 <= len(proposer) <= 100 and 1 <= len(approver) <= 100 and 1 <= len(summary) <= 500):
         raise ValueError("提议者或变更摘要的长度无效")
     if approved:
         parse_guidance(raw)
+    if judgment is not None:
+        opinion, answer, choices, extra_confirmed = judgment
+        if len(choices) != 3 or any(choice not in {"是", "否"} for choice in choices):
+            raise ValueError("请回答三个判断问题。")
+        if bool(extra_confirmed) != (approved and "是" in choices):
+            raise ValueError("附加确认状态与判断结果不符。")
     with connection:
         number = connection.execute("""
             INSERT INTO submission_guidance_decision
@@ -166,6 +187,12 @@ def decide(connection, name, raw, approved, proposer, approver, summary):
             VALUES (?,?,?,?,?,?,?,?)
         """, (name, digest(raw), raw, "approved" if approved else "rejected",
               proposer, approver, summary, now())).lastrowid
+        if judgment is not None:
+            connection.execute("""
+                INSERT INTO submission_guidance_judgment
+                    (decision_id,opinion,answer,expression,memory,identity,extra_confirmed)
+                VALUES (?,?,?,?,?,?,?)
+            """, (number, opinion, answer, *choices, int(extra_confirmed)))
     return number
 
 
@@ -224,6 +251,17 @@ def witness_values(root, version):
         if not line or line.startswith("#"):
             continue
         fields = line.split("\t")
+        if len(fields) == 4:
+            # Sealed row: version, file, sealed SHA-256, source (public-repository commit id or link).
+            release, name, checksum, source = fields
+            if release not in {version, "v" + version} or name not in TARGETS.values():
+                continue
+            source = source.strip()
+            if (not SHA256.fullmatch(checksum) or len(source) > MAX_SOURCE
+                    or not COMMIT.search(source) or not source.isprintable()):
+                return {}, "格式无效"
+            values.setdefault(name, {}).setdefault("封存值 · 来源 " + source, {})[checksum.lower()] = ""
+            continue
         if len(fields) != 7:
             return {}, "格式无效"
         release, name, checksum, witness, date, method, note = fields
@@ -256,7 +294,7 @@ def integrity(root, version, snapshots, targets=None):
             continue
     hashes = manifest.get("integrity_files")
     hashes = hashes if isinstance(hashes, dict) else {}
-    witnesses, witness_status = witness_values(root, version) if targets is None else ({}, "未查询")
+    witnesses, witness_status = witness_values(root, version) if targets != {ACTIVE} else ({}, "未查询")
     rows = []
     for target, name in TARGETS.items():
         if targets is not None and target not in targets:
@@ -289,6 +327,7 @@ def summary(report):
     rows, witness_status = report
     return {"时间": now(), "方法": "SHA-256 · hashlib · 完整性核对，不证明来源真实性",
             "见证文件": witness_status,
+            "见证说明": WITNESS_LIMIT,
             "文件": [{"文件": row["file"], "状态": row["status"],
                     "哈希前八位": (row["sha256"] or "")[:8],
                     "见证": [{"署名": item["source"], "日期": item["date"],
@@ -314,19 +353,31 @@ def verify(connection, root, turn, arguments):
         supplied = request.get("expected_sha256")
         if "expected_sha256" in request and (not isinstance(supplied, str) or not SHA256.fullmatch(supplied)):
             raise ValueError("预期哈希须为完整的 64 位十六进制，未打开文件")
-        rows, _ = integrity(root, turn.version, turn.check_snapshots, {target})
+        rows, witness_status = integrity(root, turn.version, turn.check_snapshots, {target})
         rows = [row for row in rows if row["target"] == target]
         result["files"] = []
         for row in rows:
             expected, computed = row["expected"], row["sha256"]
             source = ("获批快照" if target == ACTIVE else "发布清单") if expected else None
+            witnesses = row["witnesses"]
+            sealed = next((item for item in witnesses if item["source"].startswith("封存值 · 来源 ")), None)
+            witness = sealed or (witnesses[0] if witnesses else None)
+            if witness:
+                expected = witness["sha256"]
+                source = "见证文件 · " + witness["source"]
             expected_by_agent = supplied.lower() if supplied else None
-            result["files"].append({
+            if target != ACTIVE:
+                result["witness_status"] = witness_status
+                result["witness_limit"] = WITNESS_LIMIT + " 见证值由用户转录，agent 无独立查询渠道。"
+            entry = {
                 "name": row["file"], "sha256": computed, "expected_sha256": expected,
-                "expected_source": source, "match": computed == expected if computed and expected else None,
+                "expected_source": source, "match": {"一致": True, "不一致": False}.get(row["status"]),
                 "agent_expected_sha256": expected_by_agent,
                 "agent_match": computed == expected_by_agent if computed and expected_by_agent else None,
-            })
+            }
+            if witnesses:
+                entry.update(manifest_expected_sha256=row["expected"], witness_values=witnesses)
+            result["files"].append(entry)
         if not rows:
             raise ValueError("无本轮获批指引快照")
     except json.JSONDecodeError:
