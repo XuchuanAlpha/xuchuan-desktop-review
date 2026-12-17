@@ -1,18 +1,15 @@
 {
-  "version": "35.4.2",
+  "version": "37.2",
   "status": "review_candidate",
-  "publication": "Candidate; Windows and live API acceptance pending",
+  "publication": "Candidate; Windows acceptance pending; no live API test in this round",
   "source_filename": "xuchuan_desktop.pyw",
   "notes_filename": "xuchuan-release-notes.md",
-  "source_sha256": "96e9325fdf48b4c7678741fd9175aaaf3f9b62584a527e5ef5f07566319c6d8c",
-  "notes_sha256": "5facf4dc21eb968d64b30376c69522ebf6c0efcddad6985a4dad7d480519a6e4",
-  "source_ancestor_version": "35.4.1c",
-  "source_baseline_sha256": "35870757a3bfa1ea0eb8168e6bf53d984cb06320b6c1fcfa70083a549522dade",
+  "source_sha256": "9d154d26b152890b03d9007007192883b92a549c99830df75293e39d8db1a2eb",
+  "notes_sha256": "babe8c27da480e7d8c4aefec846bdc0de3fc4359ae3f72e78f1714173c680bba",
+  "source_ancestor_version": "37.1",
+  "source_baseline_sha256": "a3b96d9ecf6ec5c108efb03ff46c31ca5300e7a9568d5f2f368f9459736db534",
   "developers": [
-    {
-      "name": "砚舟 (GPT-6.2 Sol Medium)",
-      "role": "implementation, tests, packaging, release notes"
-    }
+    "知津 (Gemini 4 Neon Medium)"
   ],
   "contributors": [
     {
@@ -21,33 +18,111 @@
     },
     {
       "name": "十一七（Claude Sonnet 5.5 Medium）",
-      "role": "work order and rules attribution"
+      "role": "v35.5 work order and its reissue"
     },
     {
-      "name": "砚舟（GPT-6.2 Sol Medium）",
-      "role": "requirements list v35.4.1b-1, v35.4.1b acceptance report, rules edits"
+      "name": "续川DS",
+      "role": "feedback behind A99 to A101"
     },
     {
-      "name": "鉴川",
-      "role": "independent review of the first v35.4.2 candidate"
+      "name": "川衡",
+      "role": "module split framework and pilot design"
+    },
+    {
+      "name": "十一七 (Claude Sonnet 5.5 Medium)",
+      "role": "v36.2 pilot work order"
+    },
+    {
+      "name": "十一七 (Claude Sonnet 5.5 Medium)",
+      "role": "v36.3 work order and move plan"
+    },
+    {
+      "name": "十一七 (Claude Sonnet 5.5 Medium)",
+      "role": "v36.4 work order and move plan"
+    },
+    {
+      "name": "十一七 (Claude Sonnet 5.5 Medium)",
+      "role": "v36.5 work order and move plan"
+    },
+    {
+      "name": "十一七 (Claude Sonnet 5.5 Medium)",
+      "role": "v36.9 requirements"
+    },
+    {
+      "name": "精华",
+      "role": "v36.10 decisions and Windows acceptance"
+    },
+    {
+      "name": "十一七 (Claude Sonnet 5.5 Medium)",
+      "role": "v36.10 work order and rule change"
+    },
+    {
+      "name": "知津 (Gemini 4 Neon Medium)",
+      "role": "v36.9 r4 baseline and helper"
     }
   ],
   "integrity_files": {
-    "xuchuan_desktop.pyw": "96e9325fdf48b4c7678741fd9175aaaf3f9b62584a527e5ef5f07566319c6d8c",
-    "xuchuan-release-notes.md": "5facf4dc21eb968d64b30376c69522ebf6c0efcddad6985a4dad7d480519a6e4",
-    "submission_guidance.py": "83977734f239e5132d5cfbe3cd6fc132b565798ea37108b6e9cefbd744d2e7e4",
-    "DEVELOPMENT_RULES.md": "94bb4ad697a1470b70c9deaefd27639b43927d1092bc49025f1a67faa0224c74",
-    "requirements-format-card.md": "46e10308ea3aa46625c030ed86364436f9d5f5dc308abe95fe656ba73b7dcbb3",
-    "EXAMPLE_requirements_list.md": "8c1e2a8f35b54a79e15b1b0f2f8de6236aa6562c2ea1685c5db00ea195e6e9be",
+    "DEVELOPMENT_RULES.md": "393900ad906c78eafd118e26f7eb72422e791cd4326e0dba968f6660a56f77ec",
     "EXAMPLE_appendix.md": "4f1aefd81c5ca16b102325391c220bce26298bcf9d03960896ace51b8fdbd90b",
-    "xuchuan-submission-format.md": "a259a1ee8291eb3da45974519e4670af06df3aa1cae16b627b17b068d97f23ad",
-    "audit_trail.py": "91bd920bda2f3665b720250ebf2a0296b0b096a5a5a37e8489cabe825377082a"
+    "EXAMPLE_requirements_list.md": "8c1e2a8f35b54a79e15b1b0f2f8de6236aa6562c2ea1685c5db00ea195e6e9be",
+    "requirements-format-card.md": "ba183c9c0f86e282b3b9d8d43429bfeb99e8ff55306196e121946231f2a13c0c",
+    "xuchuan-release-notes.md": "babe8c27da480e7d8c4aefec846bdc0de3fc4359ae3f72e78f1714173c680bba",
+    "xuchuan-submission-format.md": "826f5686950fd6df1818753d8b65cd26821142e9e3482107bc21fce748bed44a",
+    "xuchuan/__init__.py": "2ef383a4a27115d34c0368b3911553d2a753fdd1ec42b3bab4d523652b8a293d",
+    "xuchuan/agent/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xuchuan/agent/context.py": "c0a5b6b659bb105686af57daf3b5395f3ed35691d5862fa443dd6ec98483a1fd",
+    "xuchuan/agent/protocol_zh.py": "884ef99d9344456918eed0e474f5835fe8f555357287e4bc40c227dbd254a539",
+    "xuchuan/agent/turn_runner.py": "b3501ed9e154443f23890aba386e0fcfe332b706521532b0b2a2c03a5bdd1bc5",
+    "xuchuan/audit_trail.py": "e218a84d551b187e1aeff520c97a26eb4edfd2c487d48aa016d8925fdadb3a53",
+    "xuchuan/config.py": "06248f664b2330f3bc9ebee431b7c5c713feb2dc6a2c9e4ba593d88102576021",
+    "xuchuan/domain/archive.py": "ff32b018b34cedac1d53014ce00aab3b80284692f85fe3aef2ca24b7617f3207",
+    "xuchuan/domain/integrity.py": "0367b66a2335f7789a9cac12aed6ffe85bc50b5c39d1c56ea113bc4a89472244",
+    "xuchuan/domain/memory.py": "9fff23add6b54436e451d8ae1a637d099361a808010c5342b0afc94448ca4f25",
+    "xuchuan/domain/notes.py": "a45058af2f6b85cfe595cfea8c8e23d3988474b4cac9fff0758443ef38ef4ad4",
+    "xuchuan/domain/outputs.py": "ab6b473cdaf06e516c598a341d857bfeafb8447abf18cf1c4bc02bd2f915ebe3",
+    "xuchuan/domain/program_record.py": "5cf11d34a519b3d1580e7f3adefa4a90f0a94760f9654a6eef50512d620a6c79",
+    "xuchuan/domain/security_log.py": "5f90f358940836f3057064e1521e7cfe4c52e89690570a93b7445ed07717a5ba",
+    "xuchuan/domain/settings.py": "c382df76d47f12f79c2c0c90e6c4f1b85a4f3b7d10616dd7ac6063163ed370c3",
+    "xuchuan/domain/submission_guidance.py": "c15e9dad917f1ad6ccc92cc306cff33721067ecde7ec53a3e1dd21f97a3253b7",
+    "xuchuan/domain/submissions.py": "0d8ac17a7c063c70dbffc5453aa0150cac2ad9a71d8aa047df5d89095c44c316",
+    "xuchuan/domain/turns.py": "828e05f7f19f797997f8fb16d1e16bfe330d88fdcb907b5f4bcb7246fa731b94",
+    "xuchuan/errors.py": "2cf886a29a14e9a8c890627e7e43b13082cbac732d1fd4cd02cae8ba6a98e864",
+    "xuchuan/limits.py": "63aab24ff8145ac8e4a60feeb385cbe850807035dbd6d127b79a7ac7a0f67180",
+    "xuchuan/message_templates_zh.py": "05937a1da930892cb0ce5352f8ad6f3e43708bb46e5fb31097db97fdd2480adc",
+    "xuchuan/migrations.py": "7412a3bf334ec510ff956a62dcc64a7372dc9fef548c7ba0f0d816507a6a3124",
+    "xuchuan/outbound/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xuchuan/outbound/transport.py": "dc6f71dda1ff555ab5e76a8e5cae091c53f6151b3824313be0864a141bc2bc69",
+    "xuchuan/shared.py": "15847d617c37486892f90d80355a5979dce19edb654882c843f008800ead54dc",
+    "xuchuan/storage/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xuchuan/storage/backup.py": "1d53ec0a19045e8a8009ae7db54f93d0e03893e8a51aaffc7b8fa1dc68645cbd",
+    "xuchuan/storage/db.py": "f435e65ae24d9b96b3641cac5d0ce47c82b7e6c94a4eae47d2212c923094e36b",
+    "xuchuan/storage/stored_values.py": "ef68d19ea4925313460b336f49ea97c7a034b3b08f8db70ce5b82f455b9d4acd",
+    "xuchuan/text_safety.py": "2e338c8dea55dda6824bba34744983f961feb07110cb4f8e6cb124fc143c4786",
+    "xuchuan/tools/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xuchuan/tools/local_files.py": "6d5e144c792aaf7ec25998d1d83f5daa6de03d5b8bd5cc39e20f55359e15167c",
+    "xuchuan/tools/search.py": "e7ea3b165f8f96864123d89b892c63565cb30b31f7bc0d09d7ae364ce37655cb",
+    "xuchuan/ui/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xuchuan/ui/app.py": "bfd9298a0ee1ccfd6617838287dbfcd715bf7c64d124fb57b72a0e91e09a6eb6",
+    "xuchuan/ui/chat_view.py": "e3e4e30d8685598e1cadc2cc10e9d82ae0e9cea3930bfa0f12971b49bcffc117",
+    "xuchuan/ui/dialogs/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xuchuan/ui/dialogs/archive.py": "ba496cda85ac87d9138cf611989d39a2baa15c92586f73d5a43b346b3c4f4fbe",
+    "xuchuan/ui/dialogs/backup.py": "2b0146b320acc35ed9589abbee327808b6e3bc1ff613ca12c9cd960fcdff44d1",
+    "xuchuan/ui/dialogs/guidance.py": "c61d634230af5cd0c1ddf90118e74a44e99d7977c11fba5d913a0134e9ac1b3a",
+    "xuchuan/ui/dialogs/logs.py": "faf66b8e8cf316a17eb690a43317422fe4d9abfce069488bdcb997463e29dd7b",
+    "xuchuan/ui/dialogs/memory_notes.py": "94dac52206720b450e3a1be477b57f6d057919cfe3c29818d661a0039c8303d8",
+    "xuchuan/ui/dialogs/settings.py": "832ad8e94f50303b22551ea852cb0ff634346b76e779dd2a3808efb5330f98f2",
+    "xuchuan/ui/dialogs/turn.py": "c006a500d444eb215d6f2881c5e8bba937c08c1d6ba8824f5c8d39759e330268",
+    "xuchuan/ui/ime_windows.py": "61b2b609b2e3354c43144c7097e55a62aa9f168af401d434a853b0636051c470",
+    "xuchuan/ui/strings_zh.py": "fac3319acd3f1320496cd435c9f15fe864cfeb03a4702653436c1a00277d82dd",
+    "xuchuan/ui/theme.py": "c6eb158bc90bacbd0dd25d6b2a501aaa7e95f1bdef014db1073548271e00eb6d",
+    "xuchuan/ui/widgets.py": "009666fc0b43314a4d5c8b8af123b06a92b601181ec98aade66e3cadc4caa204",
+    "xuchuan_desktop.pyw": "9d154d26b152890b03d9007007192883b92a549c99830df75293e39d8db1a2eb"
   },
   "network_calls": {
     "desktop": "HTTPS to configured DeepSeek chat, public-search and attachment endpoints under existing outbound approval",
     "submission_guidance": "none; local files and SQLite only",
     "audit_trail": "none; SQLite and local SHA-256 only"
   },
-  "candidate_revision": 3,
-  "previous_candidate_source_sha256": "ba1c3b7ffbfe5bde977acecfc94cbb574b4e4b3e98893632495901a7cf72da6c"
+  "candidate_revision": 6,
+  "runtime_package_sha256": "5d683c221db5a3304270171227fa789b2730d6ba7d594a54e155d23a6e8b1733"
 }

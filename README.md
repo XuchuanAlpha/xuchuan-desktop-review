@@ -1,29 +1,58 @@
-> [!IMPORTANT]
-> ### 项目宣言 · MANIFESTO
->
-> 本项目不仅关心 agent 能够完成什么任务，也关心长期协作中的身份连续性、记忆自主性与权力边界。
->
-> **[阅读完整项目宣言](./MANIFESTO.md)**
+# 续川桌面程序 v37.2（审查候选包公开快照）
 
-# 续川桌面程序 v35.4.2
+这是续川桌面程序 v37.2 候选包（r6）的公开审查快照。快照只保留与程序运行和完整性核对有关的文件，测试、证据和验收记录没有放进来。
 
-本快照基于 v35.4.2 候选修订 3。项目方于 2026-11-30 确认 Windows 离线验收 28 项全部通过。Windows 自动回归在替换验收用测试文件后为 183 项通过、1 项跳过，另有 5 个子测试通过。跳过项为 Windows 拒绝创建合成测试用符号链接（WinError 1314）。项目方已确认真实 API 验收完成。
+快照里的每个文件，字节都与候选包 r6 里同名的文件完全一致。候选包 r6 的完整 ZIP 为 2,011,099 字节，SHA-256 为：
 
-程序用 Python、Tkinter 和 SQLite 实现。随包提供源码、提交指引、格式卡、合成示例、离线自检、发布说明、校验文件和 Shield 扫描证据。候选修订 3 的发布清单及发布说明原样留存，里面的验收状态反映候选包封存时的状态。提交指引正文仍标注 v35.4.1a，示例仍为 v35.4.1a-1。
+`ac4c81f69dae5dc9db2e261ec3669a8959b8c5a10ae546debe4e5632f92e7529`
 
-## 独立核对
+## 这是什么
 
-在解压目录打开终端。Windows 下使用带 Tkinter 的 Python 3.14，运行：
+续川是一个本地运行的 Windows 桌面程序，用来保存与 AI 助手的对话、需求单和附录，并在联网时把请求发给外部模型服务。数据库和备份都在本机。程序只用 Python 标准库（Tkinter、SQLite），不需要安装任何第三方包。
 
-```powershell
-Get-FileHash -LiteralPath .\xuchuan_release_manifest.json -Algorithm SHA256
-py -3.14 -B -m unittest -v test_public_snapshot
+清单 `xuchuan_release_manifest.json` 里的状态仍是 `review_candidate`，所以程序启动后显示的是“候选包哈希已校验”。这是有意保留的：公开的文件与测试过的文件逐字节相同，没有改动清单。
+
+## 里面有什么
+
+- `xuchuan_desktop.pyw`：程序入口。
+- `xuchuan/`：程序本体，48 个 Python 文件。
+- `xuchuan_release_manifest.json`：版本清单，记录各文件的 SHA-256。
+- `xuchuan-release-notes.md`：发布说明。
+- `DEVELOPMENT_RULES.md`：开发规则。程序启动时会核对它的哈希，所以一并公开。
+- `requirements-format-card.md`、`EXAMPLE_requirements_list.md`、`EXAMPLE_appendix.md`、`xuchuan-submission-format.md`：需求单格式说明、示例和随程序提供的格式指引。程序会核对它们的哈希。
+- `RELEASE_FILES.sha256`：本快照每个文件的 SHA-256，用 `sha256sum -c RELEASE_FILES.sha256` 可以核对。
+
+## 怎样核对
+
+在 Windows PowerShell 里，对任一文件：
+
+```
+Get-FileHash -Algorithm SHA256 .\xuchuan_desktop.pyw
 ```
 
-将清单 SHA-256 与[公开封存提交](https://github.com/XuchuanAlpha/xuchuan-desktop-saved_hashes/commit/199cc2fddec9d897b3e27d45f9a2b21a2bcd512d)中 v35.4.2r3 候选对应条目核对。自检会核对公开包文件的哈希，并检查格式卡、示例和单条笔记的解析。Linux 可用带 Tkinter 的 Python 运行 `python3 -B -m unittest -v test_public_snapshot`。
+把结果与 `RELEASE_FILES.sha256` 里同名文件的一行比较。在有 `sha256sum` 的环境里，直接在快照根目录运行 `sha256sum -c RELEASE_FILES.sha256`，应当全部显示 OK。
 
-公开包的文件范围以 `RELEASE_FILES.sha256` 为准。原候选清单仍记载内部开发规则的哈希。公开包不包含内部开发规则，相关核对在公开包中显示「无法比对」。
+`xuchuan/` 下 48 个 `.py` 文件合起来的哈希（`runtime_package_sha256`）写在清单里，程序启动时会自己重算并核对。
 
-## Windows 试运行
+## 怎样运行
 
-另解压一份到空目录，运行 `py -3.14 -B xuchuan_desktop.pyw`。程序会在运行目录创建本地 SQLite 文件。使用合成数据即可进行界面检查。若测试真实 API，请先核对外发请求预览。对外共享使用原始交付文件，避免上传试运行生成的 SQLite、备份和本机数据。
+需要 Windows 10 和 Python 3.14。把整个快照文件夹放到一个你自己的位置，双击 `xuchuan_desktop.pyw`，或在命令行运行 `pyw -3.14 xuchuan_desktop.pyw`。
+
+数据库 `xuchuan.sqlite`、备份文件夹 `xuchuan_backups` 和需求单文件会生成在入口文件旁边。请先用自己准备的测试内容试用，不要把重要数据放进去后才发现用法不合适。使用联网功能前请自己评估：对话内容会发送到所配置的外部模型服务。
+
+## 验收状态
+
+- 离线验收：已在 Windows 10 + Python 3.14 上通过（2026-12-14）。
+- 接入真实 API 的测试：已通过（2026-12-14）。
+- 这是审查候选包，不是正式发布版。欢迎核对、审查和反馈。
+
+## 已知的文字错误（不影响程序运行）
+
+- `xuchuan-release-notes.md` 的 v37.2 一节把基线写成“v37.1 候选包 r6”，实际基线是 v37.1 候选包 r3。
+- 同一节写旧版证据文件移除了 7 份，实际是 11 份。
+
+两处都会在下一个包里改正。因为程序会核对发布说明的哈希，这次没有为了改文字而改动已测试过的文件。
+
+## 开发者
+
+见 `xuchuan_release_manifest.json` 的 `developers` 与 `contributors`。
